@@ -1,5 +1,6 @@
 // C:\Users\hp\Desktop\project_management\backend\server.js
 
+process.env.UV_THREADPOOL_SIZE = 32;
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -41,14 +42,18 @@ app.use(cookieParser());
 ============================================================ */
 const server = http.createServer(app);
 
-// 🔒 Prevent Azure / IIS idle disconnects
-server.keepAliveTimeout = 65000;
-server.headersTimeout = 66000;
-server.maxConnections = 1000;
+server.on("connection", (socket) => {
+  socket.setNoDelay(true);
+});
 
-// 🔥 Azure IIS upload safe timeouts
-server.requestTimeout = 10 * 60 * 1000; // 10 minutes
-server.timeout = 10 * 60 * 1000;
+// 🔒 Prevent Azure / IIS idle disconnects
+server.keepAliveTimeout = 0;
+server.headersTimeout = 0;
+server.maxConnections = 5000;
+
+// 🔥 Disable request timeout for huge uploads
+server.requestTimeout = 0;
+server.timeout = 0;
 
 /* ============================================================
    CORS (MUST COME BEFORE SOCKET + ROUTES)
@@ -70,8 +75,17 @@ app.use(
 /* ============================================================
    BODY PARSER (UPLOAD-SAFE)
 ============================================================ */
-app.use(express.json({ limit: "30mb" }));
-app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+app.use(express.json({ limit: "100mb" }));
+app.use(express.urlencoded({ extended: true, limit: "100mb" }));
+
+/* ============================================================
+   LARGE FILE UPLOAD TIMEOUTS (5GB SAFE)
+============================================================ */
+app.use((req, res, next) => {
+  req.setTimeout(0);
+  res.setTimeout(0);
+  next();
+});
 
 /* ============================================================
    SOCKET.IO (WEB SOCKET ONLY — IIS SAFE)
@@ -81,6 +95,10 @@ export const io = new Server(server, {
     origin: true,
     credentials: true,
   },
+
+  // 🔥 5GB safe
+  maxHttpBufferSize: 5 * 1024 * 1024 * 1024,
+
   transports: ["websocket"], // 🚨 Disable polling (IIS breaks it)
   allowEIO3: true,
 });

@@ -110,6 +110,16 @@ export const useAdminApi = () => {
   const deleteDepartmentMember = (memberId) =>
     api.delete(`/admin/departments/members/${memberId}`);
 
+  const createAdminAccessUser = (data) => api.post("/admin/admin-access", data);
+
+  const getAdminAccessUsers = () => api.get("/admin/admin-access");
+
+  const toggleAdminAccessUser = (userId) =>
+    api.patch(`/admin/admin-access/${userId}/toggle`);
+
+  const updateAdminAccessUser = (userId, payload) =>
+    api.put(`/admin/admin-access/${userId}`, payload);
+
   /* ===========================
    COLLABORATORS
 =========================== */
@@ -153,6 +163,10 @@ export const useAdminApi = () => {
     addDepartmentMember,
     getDepartmentMembers,
     deleteDepartmentMember,
+    createAdminAccessUser,
+    getAdminAccessUsers,
+    toggleAdminAccessUser,
+    updateAdminAccessUser,
 
     /* collaborators */
     createCollaborator,

@@ -4,8 +4,9 @@ import { useDocumentsApi } from "../api/documentsApi";
 import Swal from "sweetalert2";
 import { createPortal } from "react-dom";
 
-const MAX_VIDEO_SIZE = 250 * 1024 * 1024; // 250 MB for videos
-const MAX_OTHER_SIZE = 100 * 1024 * 1024; // 100 MB for non-video files
+// 5 GB limits
+const MAX_VIDEO_SIZE = 5 * 1024 * 1024 * 1024; // 5 GB
+const MAX_OTHER_SIZE = 5 * 1024 * 1024 * 1024; // 5 GB
 
 const MAX_FILES = 20;
 
@@ -34,9 +35,13 @@ const UploadModal = ({ open, onClose, folderId, projectId, onUploaded }) => {
 
   const [speedMap, setSpeedMap] = useState({}); // id -> KB/s
   const lastProgressRef = useRef({});
+  const progressThrottleRef = useRef({});
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
   const clickLockRef = useRef(false); // ✅ ADD THIS
+  const abortControllersRef = useRef({});
+  const progressFrameRef = useRef(null);
+  const pendingProgressRef = useRef({});
 
   useEffect(() => {
     // reset when modal closed
@@ -55,7 +60,7 @@ const UploadModal = ({ open, onClose, folderId, projectId, onUploaded }) => {
   if (!open) return null;
 
   const addFiles = (incomingFiles) => {
-    console.log("addFiles called with:", incomingFiles?.length);
+    // console.log("addFiles called with:", incomingFiles?.length);
 
     if (!incomingFiles || incomingFiles.length === 0) return;
 
@@ -92,7 +97,7 @@ const UploadModal = ({ open, onClose, folderId, projectId, onUploaded }) => {
   };
 
   const handleFileInput = (e) => {
-    console.log("handleFileInput triggered");
+    // console.log("handleFileInput triggered");
 
     const selected = e.target.files;
     if (!selected || selected.length === 0) return;
@@ -119,6 +124,30 @@ const UploadModal = ({ open, onClose, folderId, projectId, onUploaded }) => {
 
   const handleDragLeave = (e) => {
     dropRef.current?.classList.remove("ring-2");
+  };
+
+  const cancelUpload = (id) => {
+    const controller = abortControllersRef.current[id];
+
+    if (controller) {
+      controller.abort();
+
+      delete abortControllersRef.current[id];
+    }
+
+    setProgressMap((prev) => {
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
+    });
+
+    setSpeedMap((prev) => {
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
+    });
+
+    setFiles((prev) => prev.filter((f) => f.id !== id));
   };
 
   const removeFile = (id) => {
@@ -167,17 +196,26 @@ const UploadModal = ({ open, onClose, folderId, projectId, onUploaded }) => {
         (navigator.connection.effectiveType === "2g" ||
           navigator.connection.effectiveType === "3g");
 
-      let MAX_PARALLEL_UPLOADS = 2; // safe default for desktop
+      const hasLargeFile = files.some((f) => f.file.size > 500 * 1024 * 1024);
 
-      if (isMobile || isSlowNetwork) {
-        MAX_PARALLEL_UPLOADS = 1; // mobile always sequential
+      let MAX_PARALLEL_UPLOADS = 2;
+
+      // Mobile / slow network / huge files → sequential
+      if (isMobile || isSlowNetwork || hasLargeFile) {
+        MAX_PARALLEL_UPLOADS = 1;
       }
 
       const queue = [...files];
       const active = new Set();
 
+      const SHOW_SPEED_LIMIT = 500 * 1024 * 1024;
+
       const uploadOne = async (item) => {
-        console.log("Uploading:", item.file.name);
+        // console.log("Uploading:", item.file.name);
+
+        const controller = new AbortController();
+
+        abortControllersRef.current[item.id] = controller;
 
         const formData = new FormData();
 
@@ -187,9 +225,15 @@ const UploadModal = ({ open, onClose, folderId, projectId, onUploaded }) => {
         formData.append("title", "");
         formData.append("reviewRequested", reviewRequested ? "true" : "false");
 
+        setProgressMap((prev) => ({
+          ...prev,
+          [item.id]: 0,
+        }));
+
         await uploadDocument(formData, {
+          signal: controller.signal,
           onUploadProgress: (progressEvent) => {
-            console.log("Completed:", item.file.name);
+            // console.log("Completed:", item.file.name);
             if (!progressEvent.total) return;
 
             const now = Date.now();
@@ -202,7 +246,12 @@ const UploadModal = ({ open, onClose, folderId, projectId, onUploaded }) => {
             const bytesDiff = progressEvent.loaded - prev.loaded;
 
             let speedKbps = 0;
-            if (timeDiff > 0 && bytesDiff > 0) {
+
+            if (
+              item.file.size < SHOW_SPEED_LIMIT &&
+              timeDiff > 0 &&
+              bytesDiff > 0
+            ) {
               speedKbps = Math.round(bytesDiff / 1024 / timeDiff);
             }
 
@@ -215,15 +264,45 @@ const UploadModal = ({ open, onClose, folderId, projectId, onUploaded }) => {
               (progressEvent.loaded * 100) / progressEvent.total,
             );
 
-            setProgressMap((prevMap) => ({
-              ...prevMap,
-              [item.id]: pct,
-            }));
+            const last = progressThrottleRef[item.id] || 0;
 
-            setSpeedMap((prevMap) => ({
-              ...prevMap,
-              [item.id]: speedKbps,
-            }));
+            if (Date.now() - last > 300) {
+              progressThrottleRef[item.id] = Date.now();
+
+              pendingProgressRef.current[item.id] = {
+                pct,
+                speedKbps,
+              };
+
+              if (!progressFrameRef.current) {
+                progressFrameRef.current = requestAnimationFrame(() => {
+                  const updates = pendingProgressRef.current;
+
+                  setProgressMap((prev) => {
+                    const copy = { ...prev };
+
+                    Object.entries(updates).forEach(([id, data]) => {
+                      copy[id] = data.pct;
+                    });
+
+                    return copy;
+                  });
+
+                  setSpeedMap((prev) => {
+                    const copy = { ...prev };
+
+                    Object.entries(updates).forEach(([id, data]) => {
+                      copy[id] = data.speedKbps;
+                    });
+
+                    return copy;
+                  });
+
+                  pendingProgressRef.current = {};
+                  progressFrameRef.current = null;
+                });
+              }
+            }
           },
         });
       };
@@ -235,10 +314,25 @@ const UploadModal = ({ open, onClose, folderId, projectId, onUploaded }) => {
           const task = uploadOne(item)
             .catch((err) => {
               console.error("Upload failed:", item.file.name, err);
-              throw err;
+
+              setFiles((prev) =>
+                prev.map((f) =>
+                  f.id === item.id
+                    ? {
+                        ...f,
+                        error:
+                          err?.response?.data?.message ||
+                          err.message ||
+                          "Upload failed",
+                      }
+                    : f,
+                ),
+              );
             })
             .finally(() => {
               active.delete(task);
+
+              delete abortControllersRef.current[item.id];
             });
 
           active.add(task);
@@ -311,6 +405,16 @@ const UploadModal = ({ open, onClose, folderId, projectId, onUploaded }) => {
           title: "Upload Failed",
           text: msg,
         });
+        return;
+      }
+
+      if (err?.name === "CanceledError" || err?.code === "ERR_CANCELED") {
+        Swal.fire({
+          icon: "info",
+          title: "Upload Cancelled",
+          text: "File upload was cancelled.",
+        });
+
         return;
       }
 
@@ -454,18 +558,18 @@ const UploadModal = ({ open, onClose, folderId, projectId, onUploaded }) => {
               role="button"
               onClick={(e) => {
                 if (clickLockRef.current) {
-                  console.log("Click blocked");
+                  // console.log("Click blocked");
                   return;
                 }
 
                 clickLockRef.current = true;
-                console.log("Dropzone clicked (locked)");
+                // console.log("Dropzone clicked (locked)");
 
                 fileInputRef.current?.click();
 
                 setTimeout(() => {
                   clickLockRef.current = false;
-                  console.log("Click unlocked");
+                  // console.log("Click unlocked");
                 }, 500);
               }}
             >
@@ -509,7 +613,7 @@ const UploadModal = ({ open, onClose, folderId, projectId, onUploaded }) => {
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation(); // 🔥 STOP bubbling
-                      console.log("Choose button clicked");
+                      // console.log("Choose button clicked");
                       fileInputRef.current && fileInputRef.current.click();
                     }}
                     disabled={loading}
@@ -581,12 +685,28 @@ const UploadModal = ({ open, onClose, folderId, projectId, onUploaded }) => {
 
                         <div>
                           <button
-                            onClick={() => removeFile(item.id)}
-                            disabled={loading}
-                            className="text-red-500 hover:text-red-700 px-3 py-2 text-lg"
-                            aria-label={`Remove ${item.file.name}`}
+                            onClick={() => {
+                              if (loading && progressMap[item.id] > 0) {
+                                cancelUpload(item.id);
+                              } else {
+                                removeFile(item.id);
+                              }
+                            }}
+                            disabled={false}
+                            className={`px-3 py-2 text-sm font-medium transition ${
+                              loading && progressMap[item.id] > 0
+                                ? "text-orange-600 hover:text-orange-700"
+                                : "text-red-500 hover:text-red-700 text-lg"
+                            }`}
+                            aria-label={
+                              loading && progressMap[item.id] > 0
+                                ? `Cancel upload ${item.file.name}`
+                                : `Remove ${item.file.name}`
+                            }
                           >
-                            ✕
+                            {loading && progressMap[item.id] > 0
+                              ? "Cancel"
+                              : "✕"}
                           </button>
                         </div>
                       </div>
@@ -619,15 +739,14 @@ const UploadModal = ({ open, onClose, folderId, projectId, onUploaded }) => {
             </div>
 
             <div className="flex items-center gap-3">
-              <button
-                onClick={() => {
-                  if (!loading) onClose();
-                }}
-                disabled={loading}
-                className="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 transition"
-              >
-                Cancel
-              </button>
+              {!loading && (
+                <button
+                  onClick={onClose}
+                  className="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 transition"
+                >
+                  Cancel
+                </button>
+              )}
 
               <button
                 onClick={handleUpload}

@@ -1,157 +1,30 @@
-// // backend/routes/admin.js
-// import express from "express";
-
-// import {
-//   createCustomer,
-//   createProject,
-//   createDepartmentUser,
-//   getCustomers,
-//   getCustomerById,
-//   getCompanyProfile,
-//   updateCustomerProfile,
-//   deleteCompany,
-//   deleteProject,
-//   getProjects,
-//   validateDuplicate,
-// } from "../controllers/adminController.js";
-
-// import {
-//   authMiddleware,
-//   requireAdminOrTechSales,
-// } from "../middleware/authMiddleware.js";
-
-// const router = express.Router();
-
-// /* ---------------------------------------------------
-//    1️⃣ Create Customer (Admin / TechSales)
-// --------------------------------------------------- */
-// router.post(
-//   "/create-customer",
-//   authMiddleware,
-//   requireAdminOrTechSales,
-//   createCustomer
-// );
-
-// /* ---------------------------------------------------
-//    2️⃣ Create Project
-// --------------------------------------------------- */
-// router.post(
-//   "/create-project",
-//   authMiddleware,
-//   requireAdminOrTechSales,
-//   createProject
-// );
-
-// /* ---------------------------------------------------
-//    1️⃣➕ Create Department User (Admin / TechSales)
-// --------------------------------------------------- */
-// router.post(
-//   "/create-department-user",
-//   authMiddleware,
-//   requireAdminOrTechSales,
-//   createDepartmentUser
-// );
-
-// /* ---------------------------------------------------
-//    3️⃣ 🔍 Validate Duplicate (LIVE CHECK)
-//    (Company Name / Email / External ID / Phone)
-// --------------------------------------------------- */
-// router.post(
-//   "/validate-duplicate",
-//   authMiddleware,
-//   requireAdminOrTechSales,
-//   validateDuplicate
-// );
-
-// /* ---------------------------------------------------
-//    4️⃣ Get All Customers
-// --------------------------------------------------- */
-// router.get("/customers", authMiddleware, requireAdminOrTechSales, getCustomers);
-
-// /* ---------------------------------------------------
-//    5️⃣ Get Customer + Company + Projects
-// --------------------------------------------------- */
-// router.get(
-//   "/customers/:customerId",
-//   authMiddleware,
-//   requireAdminOrTechSales,
-//   getCustomerById
-// );
-
-// /* ---------------------------------------------------
-//    6️⃣ Get Company Profile
-// --------------------------------------------------- */
-// router.get(
-//   "/company/:companyId",
-//   authMiddleware,
-//   requireAdminOrTechSales,
-//   getCompanyProfile
-// );
-
-// /* ---------------------------------------------------
-//    7️⃣ Update Company Profile
-// --------------------------------------------------- */
-// router.put(
-//   "/company/:companyId",
-//   authMiddleware,
-//   requireAdminOrTechSales,
-//   updateCustomerProfile
-// );
-
-// /* ---------------------------------------------------
-//    8️⃣ Delete Entire Company
-// --------------------------------------------------- */
-// router.delete(
-//   "/company/:companyId",
-//   authMiddleware,
-//   requireAdminOrTechSales,
-//   deleteCompany
-// );
-
-// /* ---------------------------------------------------
-//    9️⃣ Get All Projects
-// --------------------------------------------------- */
-// router.get("/projects", authMiddleware, requireAdminOrTechSales, getProjects);
-
-// /* ---------------------------------------------------
-//    🔟 Delete Single Project
-// --------------------------------------------------- */
-// router.delete(
-//   "/project/:projectId",
-//   authMiddleware,
-//   requireAdminOrTechSales,
-//   deleteProject
-// );
-
-// export default router;
-
 // backend/routes/admin.js
 import express from "express";
 
 import {
-  // ---------------- Customers / Projects ----------------
+  // ---------------- Companies / Projects ----------------
   createCustomer,
   createProject,
   getCustomers,
-  getCustomerById,
   getCompanyProfile,
   updateCustomerProfile,
   deleteCompany,
   deleteProject,
   getProjects,
   validateDuplicate,
-  createCollaborator,
-  deleteCollaborator,
 
   // ---------------- Departments ----------------
   createDepartment,
-  assignCustomersToDepartment,
   getDeletedDepartments,
   restoreDepartment,
   updateDepartment,
   addDepartmentMember,
   getDepartmentMembers,
   deleteDepartmentMember,
+  createAdminAccessUser,
+  getAdminAccessUsers,
+  toggleAdminAccessUser,
+  updateAdminAccessUser,
 } from "../controllers/adminController.js";
 
 import { assignProjectToDepartment } from "../controllers/projectController.js";
@@ -179,12 +52,6 @@ router.post(
 router.get("/customers", authMiddleware, requireAdminOrTechSales, getCustomers);
 
 /* 3️⃣ Get Customer + Company + Projects */
-router.get(
-  "/customers/:customerId",
-  authMiddleware,
-  requireAdminOrTechSales,
-  getCustomerById,
-);
 
 /* 4️⃣ Get Company Profile */
 router.get(
@@ -245,14 +112,6 @@ router.post(
   createDepartment,
 );
 
-/* 🔹 Assign Customers to Department */
-router.post(
-  "/departments/assign-customers",
-  authMiddleware,
-  requireAdminOrTechSales,
-  assignCustomersToDepartment,
-);
-
 router.put(
   "/projects/:projectId/assign-department",
   authMiddleware,
@@ -300,29 +159,33 @@ router.delete(
   deleteDepartmentMember,
 );
 
-/* ===================================================
-   COLLABORATORS
-=================================================== */
-
-/* Create Collaborator */
 router.post(
-  "/collaborators",
+  "/admin-access",
   authMiddleware,
   requireAdminOrTechSales,
-  createCollaborator,
+  createAdminAccessUser,
 );
 
-/* Delete Collaborator */
-router.delete(
-  "/collaborators/:userId",
+router.get(
+  "/admin-access",
   authMiddleware,
   requireAdminOrTechSales,
-  deleteCollaborator,
+  getAdminAccessUsers,
 );
 
-/* ===================================================
-   UTILITIES
-=================================================== */
+router.patch(
+  "/admin-access/:userId/toggle",
+  authMiddleware,
+  requireAdminOrTechSales,
+  toggleAdminAccessUser,
+);
+
+router.put(
+  "/admin-access/:userId",
+  authMiddleware,
+  requireAdminOrTechSales,
+  updateAdminAccessUser,
+);
 
 /* 🔍 Validate Duplicate (LIVE CHECK) */
 router.post(

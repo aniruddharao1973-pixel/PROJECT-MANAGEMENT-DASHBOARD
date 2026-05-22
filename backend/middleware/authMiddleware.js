@@ -47,7 +47,7 @@ export const requireRole =
   };
 
 /* -------------------------------------------------------
-   ✅ NEW: Allow Admin OR Tech Sales
+      Allow Admin OR TechSales
 ------------------------------------------------------- */
 export const requireAdminOrTechSales = (req, res, next) => {
   if (!req.user) {

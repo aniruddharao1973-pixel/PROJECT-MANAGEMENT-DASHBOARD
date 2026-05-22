@@ -88,6 +88,7 @@ import {
   getCustomerRecycleBinFolders,
   getAllFoldersForAccessControl,
   getFolderAccessSnapshot,
+  resetDepartmentDownloadUsage,
 } from "../controllers/foldersController.js";
 
 const router = express.Router();
@@ -181,6 +182,14 @@ router.put(
   authMiddleware,
   authorizeResource,
   updateFolderPermissions,
+);
+
+// Reset department one-time download usage
+router.patch(
+  "/:folderId/reset-download-usage",
+  authMiddleware,
+  authorizeResource,
+  resetDepartmentDownloadUsage,
 );
 
 // Create root folder

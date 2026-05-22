@@ -17,7 +17,6 @@ export const login = async (req, res) => {
 SELECT 
   u.id,
 
-  -- 🔥 IMPORTANT CHANGE
   COALESCE(d.name, u.name) AS display_name,
 
   u.name AS user_name,
@@ -30,7 +29,6 @@ SELECT
   u.failed_login_attempts,
   u.password_reset_expires,
 
-  uc.company_id,
   u.department_id
 
 FROM users u
@@ -38,10 +36,9 @@ FROM users u
 LEFT JOIN departments d 
   ON d.id = u.department_id
 
-LEFT JOIN user_companies uc 
-  ON uc.user_id = u.id
-
-WHERE u.email = $1
+WHERE LOWER(u.email) = LOWER($1)
+  AND u.deleted_at IS NULL
+  AND u.is_active = true
 LIMIT 1
   `,
       [email],
@@ -127,10 +124,8 @@ LIMIT 1
       id: user.id,
       email: user.email,
       role: user.role,
-      company_id: user.company_id ?? null,
       department_id: user.department_id ?? null,
     };
-
     const token = jwt.sign(payload, process.env.JWT_SECRET, {
       expiresIn: "24h",
     });
@@ -146,7 +141,6 @@ LIMIT 1
 
         email: user.email,
         role: user.role,
-        company_id: user.company_id ?? null,
         department_id: user.department_id ?? null,
       },
     });
@@ -175,8 +169,10 @@ export const requestPasswordReset = async (req, res) => {
       `
       SELECT id, name, email
       FROM users
-      WHERE email = $1
-      LIMIT 1
+WHERE email = $1
+  AND deleted_at IS NULL
+  AND is_active = true
+LIMIT 1
       `,
       [email],
     );
@@ -390,7 +386,6 @@ export const refreshToken = async (req, res) => {
       id: decoded.id,
       email: decoded.email,
       role: decoded.role,
-      company_id: decoded.company_id ?? null,
       department_id: decoded.department_id ?? null,
     };
 

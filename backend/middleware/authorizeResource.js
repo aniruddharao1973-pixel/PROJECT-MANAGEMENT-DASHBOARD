@@ -337,51 +337,87 @@ export default async function authorizeResource(req, res, next) {
     }
 
     // 2) documentId
+    // 2) documentId
     if (documentId) {
-      // console.log("🔍 Checking DOCUMENT access:", documentId);
-
       if (!isUUID(documentId)) {
-        // console.log("❌ Invalid DOCUMENT UUID");
         return res.status(400).json({ error: "Invalid document id" });
       }
 
       const q = `
-          SELECT d.id AS document_id, d.folder_id, f.project_id, p.company_id
-          FROM documents d
-          JOIN folders f ON f.id = d.folder_id
-          JOIN projects p ON p.id = f.project_id
-          WHERE d.id = $1
-        `;
+    SELECT
+      d.id AS document_id,
+      d.folder_id,
+      f.project_id,
+      p.company_id
+    FROM documents d
+    JOIN folders f
+      ON f.id = d.folder_id
+     AND f.deleted_at IS NULL
+    JOIN projects p
+      ON p.id = f.project_id
+     AND p.deleted_at IS NULL
+    WHERE d.id = $1
+      AND d.deleted_at IS NULL
+  `;
 
       const { rows } = await pool.query(q, [documentId]);
 
       if (!rows.length) {
-        // console.log("❌ DOCUMENT not found");
         return res.status(404).json({ error: "Document not found" });
       }
 
-      const allowed = await companyMatches(rows[0].company_id);
-      // console.log("🔐 DOCUMENT company check:", {
-      //   userRole: user.role,
-      //   resourceCompany: rows[0].company_id,
-      //   allowed,
-      // });
+      const document = rows[0];
 
-      if (!allowed) {
-        await auditLog({
-          user_id: user.id,
-          action: "ACCESS_DENIED",
-          entity_type: "document",
-          entity_id: documentId,
-          meta: { reason: "company_mismatch" },
-        });
+      /* -------------------------------
+     CUSTOMER / COLLABORATOR
+  -------------------------------- */
+      if (user.role === "customer" || user.role === "collaborator") {
+        const allowed = await companyMatches(document.company_id);
 
-        // console.log("❌ DOCUMENT ACCESS DENIED");
-        return accessDenied(res);
+        if (!allowed) {
+          await auditLog({
+            user_id: user.id,
+            action: "ACCESS_DENIED",
+            entity_type: "document",
+            entity_id: documentId,
+            meta: { reason: "company_mismatch" },
+          });
+
+          return accessDenied(res);
+        }
       }
 
-      req.document = rows[0];
-      // console.log("✅ DOCUMENT ACCESS GRANTED");
+      /* -------------------------------
+     DEPARTMENT
+  -------------------------------- */
+      if (user.role === "department") {
+        console.log("📄 DOCUMENT ACCESS CHECK", {
+          documentId,
+          projectId: document.project_id,
+          departmentId: userDepartmentId,
+        });
+
+        const { rowCount } = await pool.query(
+          `
+      SELECT 1
+      FROM project_departments
+      WHERE project_id = $1
+        AND department_id = $2
+      `,
+          [document.project_id, userDepartmentId],
+        );
+
+        console.log("📊 DOCUMENT ACCESS MATCH:", rowCount);
+
+        if (rowCount === 0) {
+          console.log("❌ DOCUMENT ACCESS DENIED");
+          return accessDenied(res);
+        }
+
+        console.log("✅ DOCUMENT ACCESS GRANTED");
+      }
+
+      req.document = document;
       return next();
     }
 
@@ -433,41 +469,33 @@ export default async function authorizeResource(req, res, next) {
       /* -------------------------------
       DEPARTMENT → project_departments + company access
     -------------------------------- */
+      /* -------------------------------
+DEPARTMENT → project_departments ONLY
+-------------------------------- */
       if (user.role === "department") {
-        // console.log("🏢 [AUTH] Department user folder check", {
-        //   departmentId: userDepartmentId,
-        //   projectId: folder.project_id,
-        // });
+        console.log("🏢 [AUTH] Department user folder check", {
+          departmentId: userDepartmentId,
+          projectId: folder.project_id,
+        });
 
-        // 1️⃣ Must be assigned to the project
         const { rowCount } = await pool.query(
           `
-        SELECT 1
-        FROM project_departments
-        WHERE project_id = $1
-          AND department_id = $2
-        `,
+    SELECT 1
+    FROM project_departments
+    WHERE project_id = $1
+      AND department_id = $2
+    `,
           [folder.project_id, userDepartmentId],
         );
 
+        console.log("📊 folder access match:", rowCount);
+
         if (rowCount === 0) {
-          // console.log(
-          //   "❌ [AUTH] DEPARTMENT FOLDER ACCESS DENIED (project not assigned)",
-          // );
+          console.log("❌ [AUTH] DEPARTMENT FOLDER ACCESS DENIED");
           return accessDenied(res);
         }
 
-        // 2️⃣ Must have department ↔ company access
-        const hasCompanyAccess = await departmentHasCustomerAccess(
-          folder.company_id,
-        );
-
-        if (!hasCompanyAccess) {
-          // console.log(
-          //   "❌ [AUTH] DEPARTMENT FOLDER ACCESS DENIED (company not assigned)",
-          // );
-          return accessDenied(res);
-        }
+        console.log("✅ [AUTH] DEPARTMENT FOLDER ACCESS GRANTED");
       }
 
       // console.log("✅ [AUTH] FOLDER ACCESS GRANTED");
@@ -528,43 +556,32 @@ export default async function authorizeResource(req, res, next) {
       }
 
       /* -------------------------------
-      DEPARTMENT → project_departments + company access
-    -------------------------------- */
+DEPARTMENT → project_departments ONLY
+-------------------------------- */
       if (user.role === "department") {
-        // console.log("🏢 [AUTH] Department user project check", {
-        //   departmentId: userDepartmentId,
-        //   projectId,
-        // });
+        console.log("🏢 [AUTH] Department user project check", {
+          departmentId: userDepartmentId,
+          projectId,
+        });
 
-        // 1️⃣ Must be assigned to project
         const { rowCount } = await pool.query(
           `
-        SELECT 1
-        FROM project_departments
-        WHERE project_id = $1
-          AND department_id = $2
-        `,
+    SELECT 1
+    FROM project_departments
+    WHERE project_id = $1
+      AND department_id = $2
+    `,
           [projectId, userDepartmentId],
         );
 
+        console.log("📊 project access match:", rowCount);
+
         if (rowCount === 0) {
-          // console.log(
-          //   "❌ [AUTH] DEPARTMENT PROJECT ACCESS DENIED (project not assigned)",
-          // );
+          console.log("❌ [AUTH] DEPARTMENT PROJECT ACCESS DENIED");
           return accessDenied(res);
         }
 
-        // 2️⃣ Must have company access
-        const hasCompanyAccess = await departmentHasCustomerAccess(
-          project.company_id,
-        );
-
-        if (!hasCompanyAccess) {
-          // console.log(
-          //   "❌ [AUTH] DEPARTMENT PROJECT ACCESS DENIED (company not assigned)",
-          // );
-          return accessDenied(res);
-        }
+        console.log("✅ [AUTH] DEPARTMENT PROJECT ACCESS GRANTED");
       }
 
       // console.log("✅ [AUTH] PROJECT ACCESS GRANTED");

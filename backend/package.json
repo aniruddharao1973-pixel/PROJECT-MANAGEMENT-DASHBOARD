@@ -13,6 +13,7 @@
   "license": "ISC",
   "description": "Project Management Dashboard Backend",
   "dependencies": {
+    "adm-zip": "^0.5.17",
     "axios": "^1.13.2",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",

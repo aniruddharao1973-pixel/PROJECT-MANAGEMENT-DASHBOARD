@@ -8,7 +8,6 @@ import ProjectsPage from "./pages/ProjectsPage";
 import FoldersPage from "./pages/FoldersPage";
 import DocumentsPage from "./pages/DocumentsPage";
 import DocumentVersionsPage from "./pages/DocumentVersionsPage";
-import CustomerDashboard from "./pages/customer/CustomerDashboard";
 import CustomerListForProjects from "./pages/admin/CustomerListForProjects";
 import TeamsDashboard from "./pages/teams/TeamsDashboard";
 import DepartmentsPage from "./pages/teams/DepartmentsPage";
@@ -21,6 +20,7 @@ import CustomerProfile from "./pages/admin/CustomerProfile";
 import CreateProject from "./pages/admin/CreateProject";
 // import EditCustomer from "./pages/admin/EditCustomer"; // add import
 import ForbiddenPage from "./pages/ForbiddenPage";
+import UsersPage from "./pages/admin/UsersPage";
 
 import DashboardLayout from "./layouts/DashboardLayout.jsx";
 import { useAuth } from "./hooks/useAuth";
@@ -30,7 +30,6 @@ import "react-toastify/dist/ReactToastify.css";
 import { connectSocket } from "./socket";
 
 import AdminRecycleBin from "./pages/admin/RecycleBin";
-import CustomerRecycleBin from "./pages/customer/RecycleBin";
 // import TeamsRecycleBin from "./pages/teams/RecycleBin";
 import DepartmentRecycleBin from "./pages/department/DepartmentRecycleBin";
 
@@ -52,12 +51,12 @@ const ProtectedRoute = ({ children }) => {
     return <Navigate to="/login" replace />;
   }
 
-  if (
-    (user?.role === "customer" || user?.role === "collaborator") &&
-    (location.startsWith("/admin") || location.startsWith("/teams"))
-  ) {
-    return <Navigate to="/forbidden" replace />;
-  }
+  // if (
+  //   (user?.role === "customer" || user?.role === "collaborator") &&
+  //   (location.startsWith("/admin") || location.startsWith("/teams"))
+  // ) {
+  //   return <Navigate to="/forbidden" replace />;
+  // }
 
   if (user?.role === "department") {
     const allowed = [
@@ -116,10 +115,10 @@ const App = () => {
 
     // Customer
     // Customer + Collaborator
-    if (user.role === "customer" || user.role === "collaborator") {
-      return <Navigate to="/customer/dashboard" replace />;
-    }
-    
+    // if (user.role === "customer" || user.role === "collaborator") {
+    //   return <Navigate to="/customer/dashboard" replace />;
+    // }
+
     return <Navigate to="/login" replace />;
   };
 
@@ -134,9 +133,9 @@ const App = () => {
     }
 
     // Customer → limited recycle bin (request restore only)
-    if (user.role === "customer" || user.role === "collaborator") {
-      return <CustomerRecycleBin />;
-    }
+    // if (user.role === "customer" || user.role === "collaborator") {
+    //   return <CustomerRecycleBin />;
+    // }
 
     return <Navigate to="/forbidden" replace />;
   };
@@ -163,16 +162,6 @@ const App = () => {
             </ProtectedRoute>
           }
         />
-        <Route
-          path="/customer/dashboard"
-          element={
-            <ProtectedRoute>
-              <DashboardLayout>
-                <CustomerDashboard />
-              </DashboardLayout>
-            </ProtectedRoute>
-          }
-        />
 
         {/* <Route
           path="/admin/create-customer"
@@ -191,6 +180,17 @@ const App = () => {
             <ProtectedRoute>
               <DashboardLayout>
                 <CustomerList />
+              </DashboardLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin/users"
+          element={
+            <ProtectedRoute>
+              <DashboardLayout>
+                <UsersPage />
               </DashboardLayout>
             </ProtectedRoute>
           }
@@ -396,18 +396,6 @@ const App = () => {
             <ProtectedRoute>
               <DashboardLayout>
                 <RecycleBinRouter />
-              </DashboardLayout>
-            </ProtectedRoute>
-          }
-        />
-
-        {/* CUSTOMER */}
-        <Route
-          path="/customer/recycle-bin"
-          element={
-            <ProtectedRoute>
-              <DashboardLayout>
-                <CustomerRecycleBin />
               </DashboardLayout>
             </ProtectedRoute>
           }

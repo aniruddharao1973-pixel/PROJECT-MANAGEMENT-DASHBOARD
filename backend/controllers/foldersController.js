@@ -21,6 +21,11 @@ export const getFoldersByProject = async (req, res) => {
     const { projectId } = req.params;
     const { role } = req.user;
 
+    // console.log("\n📂 GET FOLDERS CALLED");
+    // console.log("projectId:", projectId);
+    // console.log("role:", role);
+    // console.log("user:", req.user);
+
     let query = "";
     let params = [projectId];
 
@@ -51,7 +56,7 @@ export const getFoldersByProject = async (req, res) => {
     // ===========================
     // CUSTOMER → ONLY SHARED + VISIBLE ROOT FOLDERS
     // ===========================
-    else if (role === "customer" || role === "collaborator"){
+    else if (role === "customer" || role === "collaborator") {
       query = `
         SELECT
           id,
@@ -82,36 +87,43 @@ export const getFoldersByProject = async (req, res) => {
       const { departmentId, department_id } = req.user;
       const resolvedDepartmentId = departmentId || department_id;
 
+      // console.log("📂 Department branch");
+      // console.log("resolvedDepartmentId:", resolvedDepartmentId);
+
       if (!resolvedDepartmentId) {
+        console.log("❌ Missing department id");
         return res.json([]);
       }
 
       query = `
-    SELECT
-      f.id,
-      f.name,
-      f.parent_id,
-      f.project_id,
-      f.visibility,
-      f.department_can_see_folder,
-      f.department_can_view,
-      f.department_can_download,
-      f.department_can_upload,
-      f.department_can_delete,
-      f.created_at
-    FROM folders f
-    JOIN project_departments pd
-      ON pd.project_id = f.project_id
-    WHERE f.project_id = $1
-      AND pd.department_id = $2
-      AND f.parent_id IS NULL
-      AND f.deleted_at IS NULL
-      AND f.visibility = 'shared'
-      AND f.department_can_see_folder = true
-    ORDER BY f.name ASC
-  `;
+        SELECT
+          f.id,
+          f.name,
+          f.parent_id,
+          f.project_id,
+          f.visibility,
+          f.department_can_see_folder,
+          f.department_can_view,
+          f.department_can_download,
+          f.department_download_count,
+          f.department_max_downloads,
+          f.department_can_upload,
+          f.department_can_delete,
+          f.created_at
+        FROM folders f
+        JOIN project_departments pd
+          ON pd.project_id = f.project_id
+        WHERE f.project_id = $1
+          AND pd.department_id = $2
+          AND f.parent_id IS NULL
+          AND f.deleted_at IS NULL
+          AND f.visibility = 'shared'
+          AND f.department_can_see_folder = true
+        ORDER BY f.name ASC
+      `;
 
       params = [projectId, resolvedDepartmentId];
+      // console.log("📂 Folder query params:", params);
     }
 
     // ===========================
@@ -122,6 +134,17 @@ export const getFoldersByProject = async (req, res) => {
     }
 
     const result = await pool.query(query, params);
+
+    // console.log("📂 Folder query result count:", result.rows.length);
+    // console.table(
+    //   result.rows.map((f) => ({
+    //     id: f.id,
+    //     name: f.name,
+    //     visibility: f.visibility,
+    //     department_can_see_folder: f.department_can_see_folder,
+    //   })),
+    // );
+
     res.json(result.rows);
   } catch (error) {
     console.error("Get Folders Error:", error);
@@ -256,8 +279,7 @@ export const getSubFolders = async (req, res) => {
     // ===========================
     // CUSTOMER
     // ===========================
-    if (role === "customer" || role === "collaborator")
- {
+    if (role === "customer" || role === "collaborator") {
       query = `
     SELECT
       f.id,
@@ -361,6 +383,8 @@ export const getSubFolders = async (req, res) => {
       f.department_can_see_folder,
       f.department_can_view,
       f.department_can_download,
+      f.department_download_count,
+      f.department_max_downloads,
       f.department_can_upload,
       f.department_can_delete,
 
@@ -402,19 +426,30 @@ export const getSubFolders = async (req, res) => {
 
     const result = await pool.query(query, params);
 
+    // console.log("📂 Folder query result count:", result.rows.length);
+
+    // console.table(
+    //   result.rows.map((f) => ({
+    //     id: f.id,
+    //     name: f.name,
+    //     visibility: f.visibility,
+    //     department_can_see_folder: f.department_can_see_folder,
+    //   })),
+    // );
+
     // 🔍 DEBUG (safe to remove later)
     if (role === "customer" || role === "collaborator") {
-      console.log("🔎 CUSTOMER SUBFOLDER FETCH");
-      console.log("Parent folder:", folderId);
-      console.table(
-        result.rows.map((f) => ({
-          id: f.id,
-          name: f.name,
-          docs: f.document_count,
-          visibility: f.visibility,
-          can_see: f.customer_can_see_folder,
-        })),
-      );
+      // console.log("🔎 CUSTOMER SUBFOLDER FETCH");
+      // console.log("Parent folder:", folderId);
+      // console.table(
+      //   result.rows.map((f) => ({
+      //     id: f.id,
+      //     name: f.name,
+      //     docs: f.document_count,
+      //     visibility: f.visibility,
+      //     can_see: f.customer_can_see_folder,
+      //   })),
+      // );
     }
 
     res.json(result.rows);
@@ -446,6 +481,8 @@ export const getFolderInfo = async (req, res) => {
         department_can_see_folder,
         department_can_view,
         department_can_download,
+        department_download_count,
+        department_max_downloads,
         department_can_upload,
         department_can_delete,
 
@@ -473,12 +510,12 @@ export const getFolderInfo = async (req, res) => {
     }
 
     if (process.env.NODE_ENV !== "production") {
-      console.log("[FOLDER INFO]", folderId);
+      // console.log("[FOLDER INFO]", folderId);
     }
 
     res.json(folder);
   } catch (error) {
-    console.error("Get Folder Info Error:", error);
+    // console.error("Get Folder Info Error:", error);
     res.status(500).json({ message: "Server error" });
   }
 };
@@ -494,7 +531,7 @@ export const updateFolderPermissions = async (req, res) => {
       customer_can_upload,
       customer_can_delete,
 
-      department_can_see_folder, // ✅ MISSING
+      department_can_see_folder,
       department_can_view,
       department_can_download,
       department_can_upload,
@@ -505,17 +542,35 @@ export const updateFolderPermissions = async (req, res) => {
       `
       UPDATE folders
       SET
-        customer_can_see_folder = COALESCE($1, customer_can_see_folder),
-        customer_can_view = COALESCE($2, customer_can_view),
-        customer_can_download = COALESCE($3, customer_can_download),
-        customer_can_upload = COALESCE($4, customer_can_upload),
-        customer_can_delete = COALESCE($5, customer_can_delete),
+        customer_can_see_folder =
+          COALESCE($1, customer_can_see_folder),
 
-        department_can_see_folder = COALESCE($6, department_can_see_folder),
-        department_can_view = COALESCE($7, department_can_view),
-        department_can_download = COALESCE($8, department_can_download),
-        department_can_upload = COALESCE($9, department_can_upload),
-        department_can_delete = COALESCE($10, department_can_delete)
+        customer_can_view =
+          COALESCE($2, customer_can_view),
+
+        customer_can_download =
+          COALESCE($3, customer_can_download),
+
+        customer_can_upload =
+          COALESCE($4, customer_can_upload),
+
+        customer_can_delete =
+          COALESCE($5, customer_can_delete),
+
+        department_can_see_folder =
+          COALESCE($6, department_can_see_folder),
+
+        department_can_view =
+          COALESCE($7, department_can_view),
+
+        department_can_download =
+          COALESCE($8, department_can_download),
+
+        department_can_upload =
+          COALESCE($9, department_can_upload),
+
+        department_can_delete =
+          COALESCE($10, department_can_delete)
 
       WHERE id = $11
       `,
@@ -539,7 +594,10 @@ export const updateFolderPermissions = async (req, res) => {
     res.json({ success: true });
   } catch (err) {
     console.error("Update Folder Permissions Error:", err);
-    res.status(500).json({ message: "Failed to update folder permissions" });
+
+    res.status(500).json({
+      message: "Failed to update folder permissions",
+    });
   }
 };
 
@@ -651,13 +709,13 @@ export const createSubFolder = async (req, res) => {
       });
     }
 
-    console.log("🟡 CREATE SUBFOLDER DEBUG", {
-      parentId,
-      project_id,
-      name,
-      parent_visibility: parent.visibility,
-      requested_visibility: visibility,
-    });
+    // console.log("🟡 CREATE SUBFOLDER DEBUG", {
+    //   parentId,
+    //   project_id,
+    //   name,
+    //   parent_visibility: parent.visibility,
+    //   requested_visibility: visibility,
+    // });
 
     // 3️⃣ Create sub-folder
     const result = await pool.query(
@@ -679,14 +737,14 @@ export const createSubFolder = async (req, res) => {
       [project_id, name, parentId, visibility],
     );
 
-    console.log("🟢 SUBFOLDER CREATED", {
-      id: result.rows[0].id,
-      visibility: result.rows[0].visibility,
-    });
+    // console.log("🟢 SUBFOLDER CREATED", {
+    //   id: result.rows[0].id,
+    //   visibility: result.rows[0].visibility,
+    // });
 
     res.status(201).json(result.rows[0]);
   } catch (error) {
-    console.error("Create SubFolder Error:", error);
+    // console.error("Create SubFolder Error:", error);
     res.status(500).json({ message: "Server error" });
   }
 };
@@ -967,6 +1025,8 @@ SELECT
   department_can_see_folder,
   department_can_view,
   department_can_download,
+  department_download_count,
+  department_max_downloads,
   department_can_upload,
   department_can_delete,
 
@@ -1025,6 +1085,8 @@ export const getFolderAccessSnapshot = async (req, res) => {
         department_can_see_folder,
         department_can_view,
         department_can_download,
+        department_download_count,
+        department_max_downloads,
         department_can_upload,
         department_can_delete,
 
@@ -1035,7 +1097,7 @@ export const getFolderAccessSnapshot = async (req, res) => {
         AND visibility = 'shared'
       ORDER BY id
       `,
-      [projectId]
+      [projectId],
     );
 
     res.json({
@@ -1044,5 +1106,32 @@ export const getFolderAccessSnapshot = async (req, res) => {
   } catch (err) {
     console.error("Folder access snapshot error:", err);
     res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const resetDepartmentDownloadUsage = async (req, res) => {
+  try {
+    const { folderId } = req.params;
+
+    await pool.query(
+      `
+      UPDATE folders
+      SET
+        department_download_count = 0
+      WHERE id = $1
+      `,
+      [folderId],
+    );
+
+    res.json({
+      success: true,
+      message: "Department download usage reset",
+    });
+  } catch (err) {
+    console.error("Reset Department Download Usage Error:", err);
+
+    res.status(500).json({
+      message: "Failed to reset department download usage",
+    });
   }
 };

@@ -39,9 +39,19 @@ export const AuthProvider = ({ children }) => {
 
   const login = (userData, authToken) => {
     if (!userData?.id) return;
-    setUser(userData);
+
+    const cleanedUser = {
+      id: userData.id,
+      name: userData.name,
+      email: userData.email,
+      role: userData.role,
+      department_id: userData.department_id || null,
+    };
+
+    setUser(cleanedUser);
     setToken(authToken);
-    localStorage.setItem("user", JSON.stringify(userData));
+
+    localStorage.setItem("user", JSON.stringify(cleanedUser));
     localStorage.setItem("token", authToken);
   };
 
@@ -129,7 +139,7 @@ export const AuthProvider = ({ children }) => {
   }, [token]);
 
   /* ---------------------------------------------------------
-      HELPER ROLE FLAGS (New)
+            ROLE HELPERS
   --------------------------------------------------------- */
   const isAdmin = user?.role === "admin";
   const isTechSales = user?.role === "techsales";

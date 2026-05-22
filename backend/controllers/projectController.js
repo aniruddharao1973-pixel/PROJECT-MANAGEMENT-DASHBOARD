@@ -6,8 +6,7 @@ import { seedDefaultFolders } from "../services/folderSeeder.js";
    ⭐ Get projects for logged-in user
    Roles supported:
    - admin / techsales → all projects
-   - customer → company projects
-   - department → department projects
+   - department → assigned projects
 --------------------------------------------------- */
 
 export const getMyProjects = async (req, res) => {
@@ -107,40 +106,6 @@ export const getMyProjects = async (req, res) => {
        CUSTOMER → COMPANY PROJECTS
     ========================= */
     } else if (role === "customer" || role === "collaborator") {
-      const companyRes = await pool.query(
-        `
-  SELECT company_id
-  FROM user_companies
-  WHERE user_id = $1
-`,
-        [userId],
-      );
-
-      if (companyRes.rowCount === 0) {
-        return res.json([]);
-      }
-
-      result = await pool.query(
-        `
-        SELECT
-          p.*,
-          COALESCE(
-            ARRAY_AGG(pd.department_id)
-              FILTER (WHERE pd.department_id IS NOT NULL),
-            '{}'
-          ) AS department_ids
-        FROM projects p
-        LEFT JOIN project_departments pd
-          ON pd.project_id = p.id
-        WHERE p.company_id = ANY($1)
-
-          AND p.deleted_at IS NULL
-        GROUP BY p.id
-        ORDER BY p.created_at DESC
-        `,
-        [companyRes.rows.map((r) => r.company_id)],
-      );
-
       /* =========================
        DEPARTMENT → ASSIGNED PROJECTS
        (Dashboard + /projects page)
@@ -187,7 +152,17 @@ export const getMyProjects = async (req, res) => {
 export const getProjectById = async (req, res) => {
   try {
     const { projectId } = req.params;
-    const { role, departmentId, id: userId } = req.user;
+
+    const { role, departmentId, department_id, id: userId } = req.user;
+
+    // ✅ Normalize department id from JWT
+    const resolvedDepartmentId = departmentId || department_id || null;
+
+    console.log("\n📌 getProjectById CALLED");
+    console.log("projectId:", projectId);
+    console.log("role:", role);
+    console.log("req.user:", req.user);
+    console.log("resolvedDepartmentId:", resolvedDepartmentId);
 
     let query;
     let params = [projectId];
@@ -196,6 +171,8 @@ export const getProjectById = async (req, res) => {
        ADMIN / TECHSALES
     ========================= */
     if (role === "admin" || role === "techsales") {
+      console.log("📌 getProjectById ADMIN branch");
+
       query = `
         SELECT
           p.*,
@@ -212,24 +189,54 @@ export const getProjectById = async (req, res) => {
           ) AS department_ids
 
         FROM projects p
-        LEFT JOIN project_departments pd ON pd.project_id = p.id
-        LEFT JOIN departments d ON d.id = pd.department_id
-        LEFT JOIN companies c ON c.id = p.company_id
+
+        LEFT JOIN project_departments pd
+          ON pd.project_id = p.id
+
+        LEFT JOIN departments d
+          ON d.id = pd.department_id
+
+        LEFT JOIN companies c
+          ON c.id = p.company_id
+
         WHERE p.id = $1
+          AND p.deleted_at IS NULL
+
         GROUP BY p.id, c.name, pd.department_id, d.name
       `;
-    } else if (role === "customer" || role === "collaborator") {
+    } else if (role === "department") {
       /* =========================
-       CUSTOMER
-    ========================= */
+         DEPARTMENT
+      ========================= */
+      console.log("📌 getProjectById DEPARTMENT branch");
+
+      // ✅ Safety check
+      if (!resolvedDepartmentId) {
+        console.log("❌ Missing department id in JWT");
+
+        return res.status(403).json({
+          message: "Department access missing",
+        });
+      }
+
       query = `
         SELECT
           p.*,
           c.name AS company_name,
 
-          pd.department_id,
-          d.name AS department_name,
+          /* ALL departments for this project */
+          COALESCE(
+            json_agg(
+              json_build_object(
+                'id', d.id,
+                'name', d.name,
+                'email', d.email
+              )
+            ) FILTER (WHERE d.id IS NOT NULL),
+            '[]'
+          ) AS departments,
 
+          /* keep legacy array for compatibility */
           COALESCE(
             ARRAY_AGG(pd.department_id)
               FILTER (WHERE pd.department_id IS NOT NULL),
@@ -237,78 +244,66 @@ export const getProjectById = async (req, res) => {
           ) AS department_ids
 
         FROM projects p
-        JOIN user_companies uc ON uc.company_id = p.company_id
-        LEFT JOIN project_departments pd ON pd.project_id = p.id
-        LEFT JOIN departments d ON d.id = pd.department_id
-        LEFT JOIN companies c ON c.id = p.company_id
+
+        /* SECURITY: department can see ONLY its mapped projects */
+        JOIN project_departments pd_sec
+          ON pd_sec.project_id = p.id
+         AND pd_sec.department_id = $2
+
+        /* load ALL departments of that project */
+        LEFT JOIN project_departments pd
+          ON pd.project_id = p.id
+
+        LEFT JOIN departments d
+          ON d.id = pd.department_id
+
+        LEFT JOIN companies c
+          ON c.id = p.company_id
+
         WHERE p.id = $1
-          AND uc.user_id = $2
-        GROUP BY p.id, c.name, pd.department_id, d.name
+          AND p.deleted_at IS NULL
+
+        GROUP BY p.id, c.name
       `;
-      params.push(userId);
-    } else if (role === "department") {
-      query = `
-    SELECT
-      p.*,
-      c.name AS company_name,
 
-      /* ALL departments for this project */
-      COALESCE(
-        json_agg(
-          json_build_object(
-            'id', d.id,
-            'name', d.name,
-            'email', d.email
-          )
-        ) FILTER (WHERE d.id IS NOT NULL),
-        '[]'
-      ) AS departments,
+      params.push(resolvedDepartmentId);
 
-      /* keep legacy array for compatibility */
-      COALESCE(
-        ARRAY_AGG(pd.department_id)
-          FILTER (WHERE pd.department_id IS NOT NULL),
-        '{}'
-      ) AS department_ids
-
-    FROM projects p
-
-    /* SECURITY: department can see ONLY its mapped projects */
-    JOIN project_departments pd_sec
-      ON pd_sec.project_id = p.id
-     AND pd_sec.department_id = $2
-
-    /* load ALL departments of that project */
-    LEFT JOIN project_departments pd
-      ON pd.project_id = p.id
-
-    LEFT JOIN departments d
-      ON d.id = pd.department_id
-
-    LEFT JOIN companies c
-      ON c.id = p.company_id
-
-    WHERE p.id = $1
-      AND p.deleted_at IS NULL
-
-    GROUP BY p.id, c.name
-  `;
-
-      params.push(departmentId);
+      console.log("📌 getProjectById SQL params:", params);
     } else {
-      return res.status(403).json({ message: "Access denied" });
+      /* =========================
+         UNKNOWN ROLE
+      ========================= */
+      console.log("❌ Unknown role:", role);
+
+      return res.status(403).json({
+        message: "Access denied",
+      });
     }
 
     const result = await pool.query(query, params);
 
+    console.log("📌 getProjectById rows:", result.rows.length);
+    console.log("📌 getProjectById first row:", result.rows[0]);
+
     if (result.rows.length === 0) {
-      return res.status(403).json({ message: "Project access denied" });
+      console.log("❌ getProjectById denied - no rows found", {
+        projectId,
+        resolvedDepartmentId,
+        params,
+      });
+
+      return res.status(403).json({
+        message: "Project access denied",
+      });
     }
 
     res.json(result.rows[0]);
   } catch (error) {
-    console.error("Get Project By ID Error:", error);
-    res.status(500).json({ message: "Server error" });
+    console.error("❌ Get Project By ID Error:", error);
+
+    res.status(500).json({
+      message: "Server error",
+    });
   }
 };
 
@@ -471,8 +466,8 @@ export const assignProjectToDepartment = async (req, res) => {
       return res.status(404).json({ message: "Project not found" });
     }
 
-    const { company_id } = projectRes.rows[0];
-    console.log("✅ Project validated", { projectId, company_id });
+    // project validated
+    console.log("✅ Project validated", { projectId });
 
     /* ---------------------------------------------------
        2️⃣ Validate department
@@ -514,26 +509,28 @@ export const assignProjectToDepartment = async (req, res) => {
     });
 
     /* ---------------------------------------------------
-   4️⃣ AUTO-GRANT department ↔ customer access
+   🔥 UPDATE EXISTING FOLDER ACCESS FOR DEPARTMENT
 --------------------------------------------------- */
-    await client.query(
+    const updateFolderAccessRes = await client.query(
       `
-  INSERT INTO department_customer_access (
-    department_id,
-    company_id,
-    created_at
-  )
-  VALUES ($1, $2, now())
-  ON CONFLICT (department_id, company_id)
-  DO NOTHING
+  UPDATE folders
+  SET
+    department_can_see_folder = true,
+    department_can_view = true,
+    department_can_download = true
+  WHERE project_id = $1
+    AND visibility = 'shared'
+  RETURNING id, name
   `,
-      [departmentId, company_id],
+      [projectId],
     );
 
-    console.log("✅ Department customer access ensured", {
-      departmentId,
-      company_id,
-    });
+    console.log(
+      "✅ Existing folder permissions updated:",
+      updateFolderAccessRes.rows.length,
+    );
+
+    console.table(updateFolderAccessRes.rows);
 
     /* ---------------------------------------------------
    5️⃣ 🔥 ENSURE FOLDERS EXIST (CRITICAL FIX)

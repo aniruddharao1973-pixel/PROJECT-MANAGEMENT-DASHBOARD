@@ -20,7 +20,7 @@ const router = express.Router();
    AUTHENTICATION
 ----------------------------------------------------- */
 
-// Login (Admin / TechSales / Customer)
+// Login (Admin / TechSales / Department)
 router.post("/login", login);
 
 // First-time password setup (temporary password → new password)

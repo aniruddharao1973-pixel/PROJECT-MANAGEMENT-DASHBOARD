@@ -155,8 +155,15 @@ const DocumentsPage = () => {
       (isCustomer && folderPerms.customer_can_delete === true) ||
       (isDepartment && folderPerms.department_can_delete === true));
 
+  const isDepartmentDownloadLocked =
+    isDepartment &&
+    folderPerms &&
+    folderPerms.department_download_count >=
+      folderPerms.department_max_downloads;
+
   const canDownload =
     !!folderPerms &&
+    !isDepartmentDownloadLocked &&
     (user.role === "admin" ||
       user.role === "techsales" ||
       (isCustomerLike && folderPerms.customer_can_download === true) ||

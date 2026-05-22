@@ -244,7 +244,7 @@ const ViewFilePreview = ({
           signatureData: signatureImage,
         };
 
-        console.log("Stored signature object →", newSign);
+        // console.log("Stored signature object →", newSign);
 
         setSignatures((prev) => [...prev, newSign]);
         setPlacingSignature(false);
@@ -294,7 +294,7 @@ const ViewFilePreview = ({
         const loadingTask = pdfjs.getDocument({
           url: fileUrl,
           withCredentials: false,
-          rangeChunkSize: 65536,
+          rangeChunkSize: 262144,
         });
         const pdf = await loadingTask.promise;
         if (cancelled) return;
@@ -302,9 +302,9 @@ const ViewFilePreview = ({
         container.innerHTML = "";
 
         const renderTasks = [];
-        const outputScale = Math.max(window.devicePixelRatio || 1, 1);
+        const outputScale = 1;
 
-        const initialPages = Math.min(3, pdf.numPages);
+        const initialPages = 1;
 
         for (let pageNum = 1; pageNum <= initialPages; pageNum++) {
           if (cancelled) break;
@@ -408,8 +408,9 @@ const ViewFilePreview = ({
             const canvas = document.createElement("canvas");
             const ctx = canvas.getContext("2d");
 
-            canvas.width = viewport.width;
-            canvas.height = viewport.height;
+            canvas.width = viewport.width * outputScale;
+            canvas.height = viewport.height * outputScale;
+            ctx.setTransform(outputScale, 0, 0, outputScale, 0, 0);
             canvas.style.width = `${viewport.width}px`;
             canvas.style.height = `${viewport.height}px`;
 
@@ -420,6 +421,7 @@ const ViewFilePreview = ({
               canvasContext: ctx,
               viewport,
             }).promise;
+            await new Promise((r) => setTimeout(r, 0));
           }
         }, 300);
 
@@ -942,7 +944,7 @@ const ViewFilePreview = ({
 
         {/* ===== DESKTOP ACTION BUTTONS (GLASS EFFECT) ===== */}
         <div className="hidden md:flex items-center gap-2">
-          {isPdf && canSign && isDesktop && (
+          {/* {isPdf && canSign && isDesktop && (
             <button
               onClick={() => setPlacingSignature(true)}
               className="group relative px-4 py-2.5 text-sm font-semibold rounded-xl
@@ -968,7 +970,7 @@ const ViewFilePreview = ({
                 Add Signature
               </span>
             </button>
-          )}
+          )} */}
 
           {isPdf && signatures.length > 0 && (
             <button
@@ -1439,4 +1441,4 @@ const ViewFilePreview = ({
   );
 };
 
-export default ViewFilePreview;
+export default React.memo(ViewFilePreview);

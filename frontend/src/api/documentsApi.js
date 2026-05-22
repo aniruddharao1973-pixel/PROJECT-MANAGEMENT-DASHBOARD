@@ -5,24 +5,50 @@ export const useDocumentsApi = () => {
   const api = useAxios();
 
   // 🔥 Azure VM + IIS friendly upload configuration
+  // const uploadDocument = async (formData, config = {}) => {
+  //   return api.post("/documents/upload", formData, {
+  //     headers: {
+  //       "Content-Type": "multipart/form-data",
+  //       ...(config.headers || {}),
+  //     },
+
+  //     // 🔥 Critical for large uploads behind IIS
+  //     maxBodyLength: Infinity,
+  //     maxContentLength: Infinity,
+
+  //     // 🔥 Prevent axios timeout during IIS buffering
+  //     timeout: 10 * 60 * 1000, // 10 minutes
+
+  //     // 🔥 Disable compression for upload requests
+  //     decompress: false,
+
+  //     ...config,
+  //   });
+  // };
+
   const uploadDocument = async (formData, config = {}) => {
+    const { signal, headers, onUploadProgress, ...restConfig } = config;
+
     return api.post("/documents/upload", formData, {
       headers: {
         "Content-Type": "multipart/form-data",
-        ...(config.headers || {}),
+        ...(headers || {}),
       },
+
+      signal,
+      onUploadProgress,
 
       // 🔥 Critical for large uploads behind IIS
       maxBodyLength: Infinity,
       maxContentLength: Infinity,
 
-      // 🔥 Prevent axios timeout during IIS buffering
-      timeout: 10 * 60 * 1000, // 10 minutes
+      // 🔥 Disable timeout for huge uploads
+      timeout: 0,
 
-      // 🔥 Disable compression for upload requests
+      // 🔥 Better for large uploads
       decompress: false,
 
-      ...config,
+      ...restConfig,
     });
   };
 
@@ -51,10 +77,12 @@ export const useDocumentsApi = () => {
       allow_department_sign,
     });
 
-  const downloadDocumentVersion = (versionId) =>
-    api.get(`/documents/download/${versionId}`, {
-      responseType: "blob", // ⭐ REQUIRED for file download
-    });
+  const downloadDocumentVersion = (versionId) => {
+    window.open(
+      `${import.meta.env.VITE_API_URL}/api/documents/download/${versionId}`,
+      "_blank",
+    );
+  };
 
   /*
   =========================================

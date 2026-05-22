@@ -216,12 +216,17 @@ export const deleteDepartment = async (req, res) => {
     }
 
     // 2. Detach users ONLY (do not delete)
+    // 2. Soft delete department users
     await client.query(
       `
-      UPDATE users
-      SET department_id = NULL
-      WHERE department_id = $1
-      `,
+  UPDATE users
+  SET
+    deleted_at = NOW(),
+    is_active = false
+  WHERE department_id = $1
+    AND role = 'department'
+    AND deleted_at IS NULL
+  `,
       [departmentId],
     );
 

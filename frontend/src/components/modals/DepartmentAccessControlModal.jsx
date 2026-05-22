@@ -1,274 +1,3 @@
-// import React, { useEffect, useMemo, useState } from "react";
-// import {
-//   X,
-//   Save,
-//   ShieldCheck,
-//   Folder,
-//   FolderOpen,
-//   Upload,
-//   Eye,
-//   Trash2,
-//   Download,
-//   Loader2,
-//   CheckCircle2,
-//   FolderTree,
-//   Lock,
-//   Sparkles,
-// } from "lucide-react";
-// import { toast } from "react-toastify";
-// import { useAuth } from "../../hooks/useAuth";
-// import { useAxios } from "../../api/axios";
-
-// const DepartmentAccessControlModal = ({ open, onClose, projectId }) => {
-//   const { isAdminLike } = useAuth();
-//   const axios = useAxios();
-
-//   const [folders, setFolders] = useState([]);
-//   const [loading, setLoading] = useState(false);
-//   const [saving, setSaving] = useState(false);
-//   const [hydrated, setHydrated] = useState(false);
-
-//   if (!open || !isAdminLike) return null;
-
-//   /* =========================
-//      LOAD FOLDERS
-//   ========================= */
-//   const loadFolders = async () => {
-//     try {
-//       setLoading(true);
-//       setHydrated(false);
-
-//       const res = await axios.get(
-//         `/folders/project/${projectId}/access-control`
-//       );
-
-//       const normalized = (res.data || []).map((f) => ({
-//         ...f,
-//         department_can_see_folder: Boolean(f.department_can_see_folder),
-//         department_can_view: Boolean(f.department_can_view),
-//         department_can_upload: Boolean(f.department_can_upload),
-//         department_can_download: Boolean(f.department_can_download),
-//         department_can_delete: Boolean(f.department_can_delete),
-//       }));
-
-//       setFolders(normalized);
-//       setHydrated(true);
-//     } catch (err) {
-//       console.error("Department access load error", err);
-//       toast.error("Failed to load department permissions");
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//   useEffect(() => {
-//     if (!open || !projectId) return;
-
-//     loadFolders();
-
-//     return () => {
-//       setFolders([]);
-//       setHydrated(false);
-//     };
-//   }, [open, projectId]);
-
-//   /* =========================
-//      ORDER ROOT + SUBFOLDERS
-//   ========================= */
-//   const orderedFolders = useMemo(() => {
-//     if (!folders.length) return [];
-
-//     const byId = {};
-//     folders.forEach((f) => (byId[f.id] = f));
-
-//     const roots = folders.filter((f) => !f.parent_id);
-//     const children = {};
-
-//     folders.forEach((f) => {
-//       if (f.parent_id && byId[f.parent_id]) {
-//         children[f.parent_id] = children[f.parent_id] || [];
-//         children[f.parent_id].push(f);
-//       }
-//     });
-
-//     const result = [];
-//     roots.forEach((r) => {
-//       result.push(r);
-//       if (children[r.id]) result.push(...children[r.id]);
-//     });
-
-//     return result;
-//   }, [folders]);
-
-//   /* =========================
-//      TOGGLE LOGIC (DEPARTMENT)
-//   ========================= */
-//   const togglePermission = (folderId, key) => {
-//     if (!hydrated) return;
-
-//     setFolders((prev) =>
-//       prev.map((f) => {
-//         if (f.id !== folderId) return f;
-
-//         const updated = { ...f, [key]: !f[key] };
-
-//         // Turning OFF Available → disable everything
-//         if (
-//           key === "department_can_see_folder" &&
-//           !updated.department_can_see_folder
-//         ) {
-//           updated.department_can_view = false;
-//           updated.department_can_upload = false;
-//           updated.department_can_download = false;
-//           updated.department_can_delete = false;
-//         }
-
-//         // Enabling any permission requires Available + View
-//         if (key !== "department_can_see_folder" && updated[key]) {
-//           updated.department_can_see_folder = true;
-//           updated.department_can_view = true;
-//         }
-
-//         // Turning OFF View disables others (but keeps Available)
-//         if (key === "department_can_view" && !updated.department_can_view) {
-//           updated.department_can_upload = false;
-//           updated.department_can_download = false;
-//           updated.department_can_delete = false;
-//         }
-
-//         return updated;
-//       })
-//     );
-//   };
-
-//   /* =========================
-//      SAVE
-//   ========================= */
-//   const handleSave = async () => {
-//     try {
-//       setSaving(true);
-
-//       for (const f of folders) {
-//         await axios.put(`/folders/${f.id}/permissions`, {
-//           department_can_see_folder: f.department_can_see_folder,
-//           department_can_view: f.department_can_view,
-//           department_can_upload: f.department_can_upload,
-//           department_can_download: f.department_can_download,
-//           department_can_delete: f.department_can_delete,
-//         });
-//       }
-
-//       toast.success("Department access updated");
-//       await loadFolders(); // force fresh DB state
-//       onClose();
-//     } catch (err) {
-//       console.error("Department save error", err);
-//       toast.error("Failed to save department permissions");
-//     } finally {
-//       setSaving(false);
-//     }
-//   };
-
-//   const permissionConfig = [
-//     { key: "department_can_see_folder", label: "Available", icon: Eye },
-//     { key: "department_can_view", label: "View", icon: Eye },
-//     { key: "department_can_upload", label: "Upload", icon: Upload },
-//     { key: "department_can_download", label: "Download", icon: Download },
-//     { key: "department_can_delete", label: "Delete", icon: Trash2 },
-//   ];
-
-//   /* =========================
-//      UI
-//   ========================= */
-//   return (
-//     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-//       <div
-//         className="absolute inset-0 bg-black/60 backdrop-blur"
-//         onClick={onClose}
-//       />
-
-//       <div className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden">
-//         {/* HEADER */}
-//         <div className="bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-5 flex justify-between items-center">
-//           <div className="flex items-center gap-3">
-//             <ShieldCheck className="text-white" />
-//             <div>
-//               <h2 className="text-xl font-bold text-white">
-//                 Department Folder Access
-//               </h2>
-//               <p className="text-sm text-white/80">
-//                 Control department permissions per folder
-//               </p>
-//             </div>
-//           </div>
-//           <button onClick={onClose} className="text-white/80 hover:text-white">
-//             <X />
-//           </button>
-//         </div>
-
-//         {/* BODY */}
-//         <div className="p-6 max-h-[70vh] overflow-y-auto">
-//           {loading || !hydrated ? (
-//             <div className="flex justify-center py-16">
-//               <Loader2 className="animate-spin w-6 h-6 text-indigo-600" />
-//             </div>
-//           ) : (
-//             <table className="w-full border rounded-xl overflow-hidden">
-//               <thead className="bg-slate-100">
-//                 <tr>
-//                   <th className="p-3 text-left">Folder</th>
-//                   {permissionConfig.map((p) => (
-//                     <th key={p.key} className="p-3 text-center">
-//                       {p.label}
-//                     </th>
-//                   ))}
-//                 </tr>
-//               </thead>
-//               <tbody>
-//                 {orderedFolders.map((f) => (
-//                   <tr key={f.id} className="border-t">
-//                     <td className="p-3 flex items-center gap-2">
-//                       {f.parent_id ? <Folder /> : <FolderOpen />}
-//                       {f.name}
-//                     </td>
-//                     {permissionConfig.map((p) => (
-//                       <td key={p.key} className="text-center">
-//                         <input
-//                           type="checkbox"
-//                           checked={f[p.key]}
-//                           onChange={() => togglePermission(f.id, p.key)}
-//                         />
-//                       </td>
-//                     ))}
-//                   </tr>
-//                 ))}
-//               </tbody>
-//             </table>
-//           )}
-//         </div>
-
-//         {/* FOOTER */}
-//         <div className="border-t p-4 flex justify-end gap-3 bg-slate-50">
-//           <button onClick={onClose} className="px-4 py-2 rounded-xl border">
-//             Cancel
-//           </button>
-//           <button
-//             onClick={handleSave}
-//             disabled={saving}
-//             className="px-6 py-2 rounded-xl bg-indigo-600 text-white flex items-center gap-2"
-//           >
-//             {saving ? <Loader2 className="animate-spin" /> : <Save />}
-//             Save
-//           </button>
-//         </div>
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default DepartmentAccessControlModal;
-
-
 // src\components\modals\DepartmentAccessControlModal.jsx
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -310,7 +39,7 @@ const DepartmentAccessControlModal = ({ open, onClose, projectId }) => {
       setIsHydrated(false);
 
       const res = await axios.get(
-        `/folders/project/${projectId}/access-control`
+        `/folders/project/${projectId}/access-control`,
       );
 
       const normalized = (res.data || []).map((f) => ({
@@ -341,7 +70,7 @@ const DepartmentAccessControlModal = ({ open, onClose, projectId }) => {
     });
 
     const validFolders = folders.filter(
-      (f) => !f.parent_id || byId[f.parent_id]
+      (f) => !f.parent_id || byId[f.parent_id],
     );
 
     const roots = validFolders.filter((f) => !f.parent_id);
@@ -510,7 +239,7 @@ const DepartmentAccessControlModal = ({ open, onClose, projectId }) => {
         }
 
         return updated;
-      })
+      }),
     );
   };
 
@@ -765,7 +494,8 @@ const DepartmentAccessControlModal = ({ open, onClose, projectId }) => {
                                   <label className="relative inline-flex items-center cursor-pointer group/toggle">
                                     <input
                                       type="checkbox"
-                                      checked={f[perm.key]}
+                                      checked={Boolean(f[perm.key])}
+                                      disabled={false}
                                       onChange={() =>
                                         togglePermission(f.id, perm.key)
                                       }
@@ -782,6 +512,46 @@ const DepartmentAccessControlModal = ({ open, onClose, projectId }) => {
                                       hover:bg-slate-300 peer-checked:hover:shadow-lg
                                       transition-all duration-300`}
                                     />
+                                    {perm.key === "department_can_download" &&
+                                      Number(
+                                        f.department_download_count ?? 0,
+                                      ) >=
+                                        Number(
+                                          f.department_max_downloads ?? 1,
+                                        ) && (
+                                        <button
+                                          type="button"
+                                          onClick={async () => {
+                                            try {
+                                              await axios.patch(
+                                                `/folders/${f.id}/reset-download-usage`,
+                                              );
+
+                                              setFolders((prev) =>
+                                                prev.map((folder) =>
+                                                  folder.id === f.id
+                                                    ? {
+                                                        ...folder,
+                                                        department_download_count: 0,
+                                                      }
+                                                    : folder,
+                                                ),
+                                              );
+
+                                              toast.success(
+                                                "One-time download reset",
+                                              );
+                                            } catch (err) {
+                                              toast.error(
+                                                "Failed to reset download usage",
+                                              );
+                                            }
+                                          }}
+                                          className="absolute -top-7 left-1/2 -translate-x-1/2 px-2 py-0.5 text-[10px] font-bold text-white bg-red-500 hover:bg-red-600 rounded-full whitespace-nowrap"
+                                        >
+                                          Reset Once
+                                        </button>
+                                      )}
                                     {f[perm.key] && (
                                       <CheckCircle2 className="absolute right-0.5 w-3 h-3 sm:w-3.5 sm:h-3.5 text-white z-10 opacity-0 peer-checked:opacity-100 transition-opacity" />
                                     )}
@@ -863,12 +633,49 @@ const DepartmentAccessControlModal = ({ open, onClose, projectId }) => {
                               >
                                 {perm.label}
                               </span>
+                              {perm.key === "department_can_download" &&
+                                Number(f.department_download_count ?? 0) >=
+                                  Number(f.department_max_downloads ?? 1) && (
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      try {
+                                        await axios.patch(
+                                          `/folders/${f.id}/reset-download-usage`,
+                                        );
+
+                                        setFolders((prev) =>
+                                          prev.map((folder) =>
+                                            folder.id === f.id
+                                              ? {
+                                                  ...folder,
+                                                  department_download_count: 0,
+                                                }
+                                              : folder,
+                                          ),
+                                        );
+
+                                        toast.success(
+                                          "One-time download reset",
+                                        );
+                                      } catch (err) {
+                                        toast.error(
+                                          "Failed to reset download usage",
+                                        );
+                                      }
+                                    }}
+                                    className="mt-1 px-2 py-0.5 text-[10px] font-bold text-white bg-red-500 rounded-full"
+                                  >
+                                    Reset Once
+                                  </button>
+                                )}
                             </div>
 
                             <label className="relative inline-flex items-center cursor-pointer">
                               <input
                                 type="checkbox"
-                                checked={f[perm.key]}
+                                checked={Boolean(f[perm.key])}
+                                disabled={false}
                                 onChange={() =>
                                   togglePermission(f.id, perm.key)
                                 }

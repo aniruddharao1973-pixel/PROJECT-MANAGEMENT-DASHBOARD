@@ -55,9 +55,21 @@ const ResetPassword = () => {
 
       Swal.fire({
         icon: "success",
-        title: "Password Updated",
-        text: "You can now log in with your new password.",
-        confirmButtonColor: "#6366f1",
+        title: "Password Reset Successful",
+        text: "Your password has been updated successfully. You can now sign in with your new credentials.",
+        confirmButtonText: "Continue to Login",
+        confirmButtonColor: "#4f46e5",
+        background: "#ffffff",
+        color: "#0f172a",
+        timer: 3500,
+        timerProgressBar: true,
+        allowOutsideClick: false,
+        customClass: {
+          popup: "rounded-2xl shadow-2xl border border-slate-200",
+          title: "text-2xl font-semibold text-slate-900",
+          htmlContainer: "text-sm text-slate-600",
+          confirmButton: "px-5 py-2.5 rounded-xl font-medium shadow-sm",
+        },
       }).then(() => {
         navigate("/login", { replace: true });
       });

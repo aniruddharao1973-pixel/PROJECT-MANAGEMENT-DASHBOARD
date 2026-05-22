@@ -2,7 +2,9 @@
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import ViewFilePreview from "./viewfile/ViewFilePreview";
-import ViewCommentsPanel from "./viewfile/ViewCommentsPanel";
+const ViewCommentsPanel = React.lazy(
+  () => import("./viewfile/ViewCommentsPanel"),
+);
 import { useDocumentsApi } from "../../api/documentsApi";
 import DrawSignatureCanvas from "../signature/DrawSignatureCanvas";
 import SignatureAccessModal from "./SignatureAccessModal";
@@ -241,7 +243,7 @@ const ViewFileModal = ({ file, projectId, folderId, onClose }) => {
 
     pollSignatureAccess();
 
-    intervalId = setInterval(pollSignatureAccess, 2000);
+    setInterval(pollSignatureAccess, 15000);
 
     return () => {
       isActive = false;
@@ -250,7 +252,7 @@ const ViewFileModal = ({ file, projectId, folderId, onClose }) => {
   }, [previewFile?.id, user.role]);
 
   return createPortal(
-    <div className="fixed inset-0 bg-gradient-to-br from-slate-900/50 via-blue-900/30 to-indigo-900/40 backdrop-blur-md z-[9999] animate-in fade-in duration-300">
+    <div className="fixed inset-0 bg-gradient-to-br from-slate-900/50 via-blue-900/30 to-indigo-900/40 bg-black/40 z-[9999] animate-in fade-in duration-300">
       {/* ===== MODERN TOAST NOTIFICATIONS ===== */}
       <div className="fixed right-3 sm:right-4 md:right-6 top-3 sm:top-4 md:top-6 space-y-2 z-[10000]">
         {toasts.map((t) => (
@@ -338,7 +340,7 @@ const ViewFileModal = ({ file, projectId, folderId, onClose }) => {
             {/* ===== SIGNATURE ACCESS BUTTON (ADMIN / TECHSALES) ===== */}
             {(user.role === "admin" || user.role === "techsales") && (
               <div className="border-b border-slate-200/50 p-4 bg-white/50 backdrop-blur-sm">
-                <button
+                {/* <button
                   onClick={(e) => {
                     // console.log("🔐 Signature Access onClick (desktop)", e);
                     setShowSignatureAccess(true);
@@ -382,12 +384,12 @@ const ViewFileModal = ({ file, projectId, folderId, onClose }) => {
                     </svg>
                     Signature Access
                   </span>
-                </button>
+                </button> */}
               </div>
             )}
 
             {/* ===== SIGNING DISABLED NOTICE (CUSTOMER / DEPARTMENT) ===== */}
-            {showSignDisabledTooltip && (
+            {/* {showSignDisabledTooltip && (
               <div className="mx-4 mt-4">
                 <div className="group relative flex items-start gap-3 px-4 py-3 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/50 text-amber-900 text-xs font-medium shadow-sm">
                   <div className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center shrink-0">
@@ -412,7 +414,6 @@ const ViewFileModal = ({ file, projectId, folderId, onClose }) => {
                     </p>
                   </div>
 
-                  {/* Hover Tooltip */}
                   <div className="absolute right-0 top-full mt-2 w-64 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-50">
                     <div className="bg-slate-900 text-white text-xs rounded-xl px-4 py-3 shadow-2xl backdrop-blur-xl">
                       An administrator must enable signing permissions for your
@@ -421,7 +422,7 @@ const ViewFileModal = ({ file, projectId, folderId, onClose }) => {
                   </div>
                 </div>
               </div>
-            )}
+            )} */}
 
             {/* ===== MOBILE COMMENTS NOTICE ===== */}
             {!isDesktop && (
@@ -445,15 +446,17 @@ const ViewFileModal = ({ file, projectId, folderId, onClose }) => {
 
             {/* ===== COMMENTS PANEL (DESKTOP ONLY) ===== */}
             {isDesktop && (
-              <ViewCommentsPanel
-                file={previewFile}
-                user={user}
-                pushToast={pushToast}
-              />
+              <React.Suspense fallback={null}>
+                <ViewCommentsPanel
+                  file={previewFile}
+                  user={user}
+                  pushToast={pushToast}
+                />
+              </React.Suspense>
             )}
 
             {/* ===== SIGNATURE SECTION ===== */}
-            {canAttemptSign && (
+            {/* {canAttemptSign && (
               <div className="border-t border-slate-200/50 p-4 bg-white/50 backdrop-blur-sm">
                 {latestSignedInfo && (
                   <div className="mb-4 p-4 rounded-xl bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-200/50 shadow-sm">
@@ -537,7 +540,7 @@ const ViewFileModal = ({ file, projectId, folderId, onClose }) => {
                   </div>
                 )}
               </div>
-            )}
+            )} */}
 
             {/* ===== CLOSE BUTTON (FLOATING) ===== */}
             <button

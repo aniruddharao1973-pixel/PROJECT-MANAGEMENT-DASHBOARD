@@ -6,8 +6,8 @@ import ScrollToTop from "../components/ScrollToTop";
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
 import ChangePasswordModal from "../components/modals/ChangePasswordModal";
-import FolderAccessControlModal from "../components/modals/FolderAccessControlModal";
 import DepartmentAccessControlModal from "../components/modals/DepartmentAccessControlModal";
+import ManageAdminAccessModal from "../components/modals/ManageAdminAccessModal";
 import AiAssistantButton from "../components/ai/AiAssistantButton";
 import AiChatPanel from "../components/ai/AiChatPanel";
 
@@ -40,12 +40,13 @@ const DashboardLayoutInner = ({ children }) => {
   const [isMounted, setIsMounted] = useState(false);
 
   // ⭐ Folder access control modal
-  const [folderAccessOpen, setFolderAccessOpen] = useState(false);
   const [activeProjectId, setActiveProjectId] = useState(null);
 
   // ⭐ Department folder access control modal
   const [departmentFolderAccessOpen, setDepartmentFolderAccessOpen] =
     useState(false);
+
+  const [manageAdminAccessOpen, setManageAdminAccessOpen] = useState(false);
 
   /* ---------------------------------------------------
      SYNC SIDEBAR CONTEXT WITH ROUTE
@@ -95,6 +96,21 @@ const DashboardLayoutInner = ({ children }) => {
     };
   }, []);
 
+  useEffect(() => {
+    const openManageAdminAccess = () => {
+      setManageAdminAccessOpen(true);
+    };
+
+    window.addEventListener("open-manage-admin-access", openManageAdminAccess);
+
+    return () => {
+      window.removeEventListener(
+        "open-manage-admin-access",
+        openManageAdminAccess,
+      );
+    };
+  }, []);
+
   /* ---------------------------------------------------
      PREVENT BODY SCROLL WHEN SIDEBAR IS OPEN (MOBILE)
   --------------------------------------------------- */
@@ -113,26 +129,6 @@ const DashboardLayoutInner = ({ children }) => {
   /* ---------------------------------------------------
      LISTEN FOR SIDEBAR-TRIGGERED FOLDER ACCESS MODAL
   --------------------------------------------------- */
-  useEffect(() => {
-    const openHandler = (e) => {
-      const projectId = e.detail?.projectId || null;
-
-      if (!projectId) {
-        console.warn(
-          "[FolderAccessControl] Opened without projectId — showing warning UI",
-        );
-      }
-
-      setActiveProjectId(projectId);
-      setFolderAccessOpen(true);
-    };
-
-    window.addEventListener("open-folder-access-control", openHandler);
-
-    return () => {
-      window.removeEventListener("open-folder-access-control", openHandler);
-    };
-  }, []);
 
   useEffect(() => {
     const logHeights = () => {
@@ -209,19 +205,7 @@ const DashboardLayoutInner = ({ children }) => {
             />
           )}
 
-          {/* ⭐ Folder Access Control Modal */}
-          {folderAccessOpen && (
-            <FolderAccessControlModal
-              open={folderAccessOpen}
-              projectId={activeProjectId}
-              onClose={() => {
-                setFolderAccessOpen(false);
-                setActiveProjectId(null);
-              }}
-            />
-          )}
-
-          {departmentFolderAccessOpen && user?.role !== "customer" && (
+          {departmentFolderAccessOpen && (
             <DepartmentAccessControlModal
               open={departmentFolderAccessOpen}
               projectId={activeProjectId}
@@ -229,6 +213,13 @@ const DashboardLayoutInner = ({ children }) => {
                 setDepartmentFolderAccessOpen(false);
                 setActiveProjectId(null);
               }}
+            />
+          )}
+
+          {manageAdminAccessOpen && (
+            <ManageAdminAccessModal
+              open={manageAdminAccessOpen}
+              onClose={() => setManageAdminAccessOpen(false)}
             />
           )}
 

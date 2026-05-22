@@ -4,7 +4,7 @@ import bcrypt from "bcrypt";
 import crypto from "crypto";
 import { pool } from "../db.js";
 import { sendCustomerCredentials } from "../utils/mailService.js";
-import { insertEmailLog, getEmailLogs } from "../models/emailLogModel.js";
+// import { insertEmailLog, getEmailLogs } from "../models/emailLogModel.js";
 import { seedDefaultFolders } from "../services/folderSeeder.js";
 
 /* ---------------------------------------------------
@@ -13,7 +13,6 @@ import { seedDefaultFolders } from "../services/folderSeeder.js";
 export const createCustomer = async (req, res) => {
   const {
     name,
-    email, // customer admin email
     externalId,
     location,
     contactPerson,
@@ -21,248 +20,54 @@ export const createCustomer = async (req, res) => {
     registerDate,
   } = req.body;
 
-  console.log("\n=== Create Customer Called ===");
-  console.log("Incoming Payload:", {
-    name,
-    email,
-    externalId,
-    location,
-    contactPerson,
-    contactPhone,
-    registerDate,
-  });
-
   try {
-    /* ---------------------------------------------------
-       1️⃣ VALIDATION: Admin Email must be unique
-    --------------------------------------------------- */
-    const adminExists = await pool.query(
-      "SELECT id FROM users WHERE email = $1 LIMIT 1",
-      [email],
-    );
-
-    if (adminExists.rows.length > 0) {
-      return res.status(200).json({
-        status: "exists",
-        message: "Customer Admin Email already in use",
-      });
-    }
-
-    /* ---------------------------------------------------
-       2️⃣ CREATE OR GET COMPANY
-    --------------------------------------------------- */
     const compRes = await pool.query(
       "SELECT id FROM companies WHERE LOWER(name) = LOWER($1) LIMIT 1",
       [name],
     );
 
-    let companyId;
-
     if (compRes.rows.length > 0) {
-      companyId = compRes.rows[0].id;
-      console.log("Existing company found:", companyId);
-    } else {
-      console.log("Creating NEW company:", name);
-
-      const newComp = await pool.query(
-        `INSERT INTO companies
-  (name, external_id, location, contact_person, contact_phone, register_date, created_by)
-  VALUES ($1,$2,$3,$4,$5,$6,$7)
-  RETURNING id`,
-        [
-          name,
-          externalId || null,
-          location || null,
-          contactPerson || null,
-          null, // ✅ contact_phone explicitly NULL
-          registerDate || null,
-          req.user.id,
-        ],
-      );
-
-      companyId = newComp.rows[0].id;
-      console.log("New company created:", companyId);
+      return res.status(409).json({
+        message: "Company already exists",
+      });
     }
 
-    /* ---------------------------------------------------
-       3️⃣ CREATE CUSTOMER ADMIN USER
-    --------------------------------------------------- */
-    const adminTempPassword = crypto.randomBytes(6).toString("hex");
-    const adminHash = await bcrypt.hash(adminTempPassword, 12);
-
-    const adminInsert = await pool.query(
-      `INSERT INTO users (name, email, password_hash, role, must_change_password)
-       VALUES ($1, $2, $3, 'customer', true)
-       RETURNING id, name, email, role`,
-      [name, email, adminHash],
+    const newComp = await pool.query(
+      `
+      INSERT INTO companies
+      (
+        name,
+        external_id,
+        location,
+        contact_person,
+        contact_phone,
+        register_date,
+        created_by
+      )
+      VALUES ($1,$2,$3,$4,$5,$6,$7)
+      RETURNING *
+      `,
+      [
+        name,
+        externalId || null,
+        location || null,
+        contactPerson || null,
+        contactPhone || null,
+        registerDate || null,
+        req.user.id,
+      ],
     );
 
-    const customerAdmin = adminInsert.rows[0];
-
-    await pool.query(
-      `INSERT INTO user_companies (user_id, company_id)
-       VALUES ($1, $2)`,
-      [customerAdmin.id, companyId],
-    );
-
-    /* ---------------------------------------------------
-       4️⃣ SEND ADMIN EMAIL (NON-BLOCKING)
-    --------------------------------------------------- */
-    Promise.resolve().then(async () => {
-      try {
-        console.log("📧 Sending admin email in background...");
-        const emailResp = await sendCustomerCredentials({
-          toEmail: customerAdmin.email,
-          name: customerAdmin.name,
-          tempPassword: adminTempPassword,
-        });
-
-        await insertEmailLog({
-          customer_id: customerAdmin.id,
-          email: customerAdmin.email,
-          temporary_password: adminTempPassword,
-          subject: "Your PM Dashboard Admin Login Credentials",
-          body: JSON.stringify(emailResp),
-          status: "sent",
-          error: null,
-        });
-
-        console.log("📧 Admin email sent & logged.");
-      } catch (err) {
-        console.error("❌ Background admin email failed:", err);
-      }
-    });
-
-    /* ---------------------------------------------------
-       5️⃣ FINAL RESPONSE
-    --------------------------------------------------- */
-    res.json({
-      message: "Customer created successfully (Admin only)",
-      companyId,
-      adminUser: customerAdmin,
-      adminTempPassword,
-      emailSent: true,
+    res.status(201).json({
+      message: "Company created successfully",
+      company: newComp.rows[0],
     });
   } catch (err) {
     console.error("CreateCustomer ERROR:", err);
 
-    // Duplicate contact phone
-    if (
-      err.code === "23505" &&
-      err.constraint === "companies_contact_phone_unique"
-    ) {
-      return res.status(409).json({
-        status: "duplicate",
-        field: "contactPhone",
-        message: "Contact phone number already exists",
-      });
-    }
-
-    // Duplicate external ID
-    if (
-      err.code === "23505" &&
-      err.constraint === "companies_external_id_unique"
-    ) {
-      return res.status(409).json({
-        status: "duplicate",
-        field: "externalId",
-        message: "External ID already exists",
-      });
-    }
-
     return res.status(500).json({
-      message: "Failed to create customer",
+      message: "Failed to create company",
     });
-  }
-};
-
-/* ---------------------------------------------------
-   1.5️⃣ Resend Credentials
---------------------------------------------------- */
-export const resendCredentials = async (req, res) => {
-  const { customerId } = req.params;
-
-  try {
-    // Fetch customer
-    const result = await pool.query(
-      `SELECT id, name, email FROM users
-       WHERE id = $1 AND role = 'customer' LIMIT 1`,
-      [customerId],
-    );
-
-    if (result.rows.length === 0) {
-      return res.status(404).json({ message: "Customer not found" });
-    }
-
-    const customer = result.rows[0];
-
-    // Generate new temp password
-    const tempPassword = crypto.randomBytes(6).toString("hex");
-    const hashed = await bcrypt.hash(tempPassword, 12);
-
-    await pool.query(
-      `UPDATE users SET password_hash = $1, must_change_password = true WHERE id = $2`,
-      [hashed, customerId],
-    );
-
-    /* ---------------------------------------------------
-   SEND RESEND EMAIL (NON-BLOCKING)
---------------------------------------------------- */
-    Promise.resolve().then(async () => {
-      try {
-        console.log("📧 Sending resend credentials email in background...");
-        const emailResp = await sendCustomerCredentials({
-          toEmail: customer.email,
-          name: customer.name,
-          tempPassword,
-        });
-
-        await insertEmailLog({
-          customer_id: customer.id,
-          email: customer.email,
-          temporary_password: tempPassword,
-          subject: "Your PM Dashboard Login Credentials (Resent)",
-          body: JSON.stringify(emailResp),
-          status: "sent",
-          error: null,
-        });
-      } catch (emailErr) {
-        console.error("❌ Background resend email failed:", emailErr);
-
-        await insertEmailLog({
-          customer_id: customer.id,
-          email: customer.email,
-          temporary_password: tempPassword,
-          subject: "Your PM Dashboard Login Credentials (Resent)",
-          body: null,
-          status: "error",
-          error: emailErr.message || JSON.stringify(emailErr),
-        });
-      }
-    });
-
-    res.json({
-      message: "Credentials resent successfully",
-      customerId,
-      temporaryPassword: tempPassword,
-      emailSent: true,
-    });
-  } catch (err) {
-    console.error("ResendCredentials Error:", err);
-    res.status(500).json({ message: "Server error" });
-  }
-};
-
-/* ---------------------------------------------------
-   1.6️⃣ Fetch Email Logs
---------------------------------------------------- */
-export const fetchEmailLogs = async (req, res) => {
-  try {
-    const logs = await getEmailLogs(200);
-    res.json(logs);
-  } catch (err) {
-    console.error("FetchEmailLogs Error:", err);
-    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -352,16 +157,6 @@ export const createProject = async (req, res) => {
         `,
         [projectId, deptId],
       );
-
-      // ensure department ↔ company access
-      await client.query(
-        `
-        INSERT INTO department_customer_access (department_id, company_id)
-        VALUES ($1, $2)
-        ON CONFLICT (department_id, company_id) DO NOTHING
-        `,
-        [deptId, customerId],
-      );
     }
 
     /* ---------------------------------------------------
@@ -449,58 +244,25 @@ export const getProjects = async (req, res) => {
    5️⃣ Get All Customers (Grouped by Company)
 --------------------------------------------------- */
 export const getCustomers = async (req, res) => {
-  // console.log("\n=== Fetching Grouped Customers ===");
-
   try {
-    const query = `
+    const result = await pool.query(
+      `
       SELECT
-        c.id AS company_id,
-        c.name AS company_name,
-        u.id AS user_id,
-        u.name AS user_name,
-        u.email AS user_email,
-        u.created_at AS user_created_at,
-          u.role AS user_role
+        id,
+        name,
+        external_id,
+        location,
+        contact_person,
+        register_date,
+        created_at
+      FROM companies
+      ORDER BY created_at DESC
+      `,
+    );
 
-      FROM companies c
-      JOIN user_companies uc ON uc.company_id = c.id
-      JOIN users u ON u.id = uc.user_id
-      WHERE u.role IN ('customer','collaborator')
-
-      ORDER BY c.name ASC, u.created_at DESC
-    `;
-
-    console.log("Running grouped customer query...");
-
-    const result = await pool.query(query);
-    console.log("Raw DB rows:", result.rows);
-
-    const grouped = {};
-    for (const row of result.rows) {
-      if (!grouped[row.company_id]) {
-        grouped[row.company_id] = {
-          company_id: row.company_id,
-          company_name: row.company_name,
-          users: [],
-        };
-      }
-
-      grouped[row.company_id].users.push({
-        id: row.user_id,
-        name: row.user_name,
-        email: row.user_email,
-        created_at: row.user_created_at,
-        role: row.user_role,
-      });
-    }
-
-    const finalOutput = Object.values(grouped);
-
-    console.log("Grouped Output:", finalOutput);
-
-    res.json(finalOutput);
+    res.json(result.rows);
   } catch (err) {
-    console.error("GetCustomers Grouped Error:", err);
+    console.error("GetCustomers Error:", err);
     res.status(500).json({ message: "Server error" });
   }
 };
@@ -517,17 +279,10 @@ export const getCompanyProfile = async (req, res) => {
     --------------------------------------------------- */
     const companyRes = await pool.query(
       `
-      SELECT
-        c.*,
-        u.email AS admin_email
-      FROM companies c
-      LEFT JOIN user_companies uc ON uc.company_id = c.id
-      LEFT JOIN users u
-        ON u.id = uc.user_id
-       AND u.role = 'customer'
-      WHERE c.id = $1
-      ORDER BY u.created_at ASC
-      LIMIT 1
+SELECT *
+FROM companies
+WHERE id = $1
+LIMIT 1
       `,
       [companyId],
     );
@@ -541,17 +296,6 @@ export const getCompanyProfile = async (req, res) => {
     /* ---------------------------------------------------
        2️⃣ Fetch all users of this company
     --------------------------------------------------- */
-    const usersRes = await pool.query(
-      `
-      SELECT id, name, email, created_at
-      FROM users
-      WHERE id IN (
-        SELECT user_id FROM user_companies WHERE company_id = $1
-      )
-      ORDER BY created_at ASC
-      `,
-      [companyId],
-    );
 
     /* ---------------------------------------------------
    3️⃣ Fetch projects
@@ -603,7 +347,6 @@ ORDER BY p.created_at DESC
 
     res.json({
       company,
-      users: usersRes.rows,
       projects: projectsRes.rows,
     });
   } catch (err) {
@@ -615,75 +358,6 @@ ORDER BY p.created_at DESC
 /* ---------------------------------------------------
    6️⃣ View Single Customer + Their Projects
 --------------------------------------------------- */
-/* ---------------------------------------------------
-   6️⃣ View Single Customer + Their Projects
---------------------------------------------------- */
-export const getCustomerById = async (req, res) => {
-  const { customerId } = req.params;
-
-  try {
-    // 1️⃣ Fetch the user
-    const userRes = await pool.query(
-      `SELECT id, name, email, created_at
-       FROM users
-       WHERE id = $1 AND role = 'customer'
-       LIMIT 1`,
-      [customerId],
-    );
-
-    if (userRes.rows.length === 0) {
-      return res.status(404).json({ message: "Customer not found" });
-    }
-
-    const customer = userRes.rows[0];
-
-    // 2️⃣ Get company of this user
-    const compRes = await pool.query(
-      `SELECT company_id
-       FROM user_companies
-       WHERE user_id = $1
-       LIMIT 1`,
-      [customerId],
-    );
-
-    if (compRes.rows.length === 0) {
-      return res
-        .status(404)
-        .json({ message: "Company not found for this customer" });
-    }
-
-    const companyId = compRes.rows[0].company_id;
-
-    // 3️⃣ Fetch projects for that company
-    const projectsRes = await pool.query(
-      `SELECT
-  p.id,
-  p.name,
-  p.status,
-  p.created_at,
-  COALESCE(
-    ARRAY_AGG(pd.department_id) FILTER (WHERE pd.department_id IS NOT NULL),
-    '{}'
-  ) AS department_ids
-FROM projects p
-LEFT JOIN project_departments pd ON pd.project_id = p.id
-WHERE p.company_id = $1
-GROUP BY p.id
-ORDER BY p.created_at DESC
-`,
-      [companyId],
-    );
-
-    res.json({
-      customer,
-      companyId,
-      projects: projectsRes.rows,
-    });
-  } catch (err) {
-    console.error("GetCustomerById Error:", err);
-    res.status(500).json({ message: "Server error" });
-  }
-};
 
 // /* ---------------------------------------------------
 //    7️⃣ Delete Customer
@@ -719,14 +393,6 @@ export const deleteCompany = async (req, res) => {
 
   try {
     // 1️⃣ Fetch all users under this company
-    console.log("🔍 Fetching users for company...");
-    const userRes = await pool.query(
-      `SELECT user_id FROM user_companies WHERE company_id = $1`,
-      [companyId],
-    );
-
-    const userIds = userRes.rows.map((u) => u.user_id);
-    console.log("📌 Users found:", userIds);
 
     // 2️⃣ Fetch all project IDsupdateCustomerProfile
 
@@ -759,16 +425,6 @@ export const deleteCompany = async (req, res) => {
       await pool.query(`DELETE FROM projects WHERE id = ANY($1)`, [projectIds]);
     }
 
-    // 4️⃣ Delete ALL users (customer)
-    if (userIds.length > 0) {
-      console.log("🗑 Deleting ALL users under this company...");
-      await pool.query(
-        `DELETE FROM users
-     WHERE id = ANY($1)`,
-        [userIds],
-      );
-    }
-
     // 🔥 4.5️⃣ Delete department ↔ company access mappings
     console.log("🗑 Deleting department_customer_access entries...");
     await pool.query(
@@ -790,8 +446,7 @@ export const deleteCompany = async (req, res) => {
     console.log("✅ COMPANY DELETED SUCCESSFULLY");
 
     res.json({
-      message:
-        "Company, all users, projects, folders, and documents deleted successfully",
+      message: "Company, projects, folders, and documents deleted successfully",
     });
   } catch (err) {
     console.error("❌ deleteCompany Error:", err);
@@ -831,13 +486,6 @@ export const updateCustomerProfile = async (req, res) => {
     }
 
     // ❌ Admin email is mandatory during edit
-    if (!email || !email.trim()) {
-      await client.query("ROLLBACK");
-      return res.status(400).json({
-        field: "email",
-        message: "Admin email is required",
-      });
-    }
 
     // 2️⃣ Update company fields
     const updatedCompany = await client.query(
@@ -855,46 +503,15 @@ RETURNING *
       [name, externalId, location, contactPerson, registerDate, companyId],
     );
 
-    // 2️⃣b 🔥 UPDATE CUSTOMER AUTH NAME
-    const userUpdate = await client.query(
-      `
-  UPDATE users
-  SET name = $1
-  WHERE id IN (
-    SELECT user_id
-    FROM user_companies
-    WHERE company_id = $2
-  )
-  AND role = 'customer'
-  RETURNING id, name, email, role, company_id
-  `,
-      [name?.trim(), companyId],
-    );
-
     // DEBUG log — show what actually changed
-    console.log("🟢 USER NAME UPDATE RESULT:", userUpdate.rows);
 
     // 3️⃣ Update ADMIN LOGIN EMAIL (validated, no silent skip)
-    await client.query(
-      `
-      UPDATE users
-      SET email = LOWER($1)
-      WHERE id IN (
-        SELECT user_id
-        FROM user_companies
-        WHERE company_id = $2
-      )
-      AND role = 'customer'
-      `,
-      [email.trim(), companyId],
-    );
 
     await client.query("COMMIT");
 
     res.json({
       message: "Company profile updated successfully",
       company: updatedCompany.rows[0],
-      updatedUsers: userUpdate.rows,
     });
   } catch (err) {
     await client.query("ROLLBACK");
@@ -1003,19 +620,25 @@ export const validateDuplicate = async (req, res) => {
         if (companyId) {
           result = await pool.query(
             `
-            SELECT u.id
-            FROM users u
-            JOIN user_companies uc ON uc.user_id = u.id
-            WHERE LOWER(u.email) = LOWER($1)
-              AND uc.company_id <> $2
-            LIMIT 1
-            `,
+      SELECT u.id
+      FROM users u
+      JOIN user_companies uc ON uc.user_id = u.id
+      WHERE LOWER(u.email) = LOWER($1)
+        AND u.deleted_at IS NULL
+        AND uc.company_id <> $2
+      LIMIT 1
+      `,
             [value, companyId],
           );
         } else {
-          // Used during CREATE
           result = await pool.query(
-            "SELECT id FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1",
+            `
+      SELECT id
+      FROM users
+      WHERE LOWER(email) = LOWER($1)
+        AND deleted_at IS NULL
+      LIMIT 1
+      `,
             [value],
           );
         }
@@ -1146,8 +769,9 @@ export const createDepartment = async (req, res) => {
     if (email?.trim()) {
       const emailExists = await client.query(
         `SELECT 1 FROM departments
-         WHERE LOWER(email) = LOWER($1)
-           AND deleted_at IS NULL
+WHERE LOWER(email) = LOWER($1)
+  AND deleted_at IS NULL
+  AND is_active = true
          LIMIT 1`,
         [email.trim()],
       );
@@ -1477,21 +1101,6 @@ export const updateDepartment = async (req, res) => {
     }
 
     // 5️⃣ Sync department login user
-    await client.query(
-      `
-      UPDATE users
-      SET
-        name  = $1,
-        email = COALESCE($2, email)
-      WHERE department_id = $3
-        AND role = 'department'
-      `,
-      [
-        name.trim(),
-        email?.trim() ? email.trim().toLowerCase() : null,
-        departmentId,
-      ],
-    );
 
     await client.query("COMMIT");
 
@@ -1555,10 +1164,12 @@ export const addDepartmentMember = async (req, res) => {
     // 2️⃣ Email must be globally unique
     const emailExists = await client.query(
       `
-      SELECT id
-      FROM users
-      WHERE LOWER(email) = LOWER($1)
-      LIMIT 1
+SELECT id
+FROM users
+WHERE LOWER(email) = LOWER($1)
+  AND deleted_at IS NULL
+  AND is_active = true
+LIMIT 1
       `,
       [email.trim()],
     );
@@ -1630,8 +1241,10 @@ export const getDepartmentMembers = async (req, res) => {
       `
       SELECT id, name, email, created_at
       FROM users
-      WHERE role = 'department'
-        AND department_id = $1
+WHERE role = 'department'
+  AND department_id = $1
+  AND deleted_at IS NULL
+  AND is_active = true
       ORDER BY created_at ASC
       `,
       [departmentId],
@@ -1645,7 +1258,7 @@ export const getDepartmentMembers = async (req, res) => {
 };
 
 /* ---------------------------------------------------
-   Permanently Delete Department Member
+   Deactivate Department Member
 --------------------------------------------------- */
 export const deleteDepartmentMember = async (req, res) => {
   const { memberId } = req.params;
@@ -1653,35 +1266,48 @@ export const deleteDepartmentMember = async (req, res) => {
   try {
     const result = await pool.query(
       `
-      DELETE FROM users
-      WHERE id = $1
-        AND role = 'department'
+      UPDATE users
+      SET
+        deleted_at = NOW(),
+        is_active = false
+  WHERE id = $1
+  AND role = 'department'
+  AND deleted_at IS NULL
       RETURNING id
       `,
       [memberId],
     );
 
     if (result.rowCount === 0) {
-      return res.status(404).json({ message: "Member not found" });
+      return res.status(404).json({
+        message: "Member not found",
+      });
     }
 
-    res.json({ message: "Member deleted permanently" });
+    res.json({
+      message: "Member deactivated successfully",
+    });
   } catch (err) {
     console.error("DeleteDepartmentMember Error:", err);
-    res.status(500).json({ message: "Server error" });
+
+    res.status(500).json({
+      message: "Server error",
+    });
   }
 };
 
-/* ---------------------------------------------------
-   Create Collaborator (Customer Company Member)
---------------------------------------------------- */
-export const createCollaborator = async (req, res) => {
-  let { name, email, companyId } = req.body;
-  name = name?.trim() || email.split("@")[0];
+export const createAdminAccessUser = async (req, res) => {
+  const { name, email, password, role } = req.body;
 
-  if (!email || !companyId) {
+  if (!name || !email || !password || !role) {
     return res.status(400).json({
-      message: "name, email and companyId are required",
+      message: "All fields are required",
+    });
+  }
+
+  if (!["admin", "techsales"].includes(role)) {
+    return res.status(400).json({
+      message: "Invalid role",
     });
   }
 
@@ -1690,128 +1316,261 @@ export const createCollaborator = async (req, res) => {
   try {
     await client.query("BEGIN");
 
-    // 1️⃣ Email must be globally unique
-    const exists = await client.query(
-      `SELECT id FROM users WHERE LOWER(email)=LOWER($1) LIMIT 1`,
-      [email],
+    // Find latest user with same email
+    const existing = await client.query(
+      `
+      SELECT
+        id,
+        is_active,
+        deleted_at
+      FROM users
+      WHERE LOWER(email) = LOWER($1)
+      ORDER BY created_at DESC
+      LIMIT 1
+      `,
+      [email.trim()],
     );
 
-    if (exists.rowCount > 0) {
-      await client.query("ROLLBACK");
+    // USER ALREADY EXISTS
+    if (existing.rowCount > 0) {
+      const existingUser = existing.rows[0];
+
+      // ACTIVE USER EXISTS
+      if (existingUser.is_active) {
+        await client.query("ROLLBACK");
+
+        return res.status(409).json({
+          field: "email",
+          message: "Email already exists",
+        });
+      }
+
+      // RESTORE OLD INACTIVE USER
+      const passwordHash = await bcrypt.hash(password, 12);
+
+      const restored = await client.query(
+        `
+        UPDATE users
+        SET
+          name = $1,
+          email = $2,
+          password_hash = $3,
+          role = $4,
+          is_active = true,
+          deleted_at = NULL,
+          must_change_password = false
+        WHERE id = $5
+        RETURNING
+          id,
+          name,
+          email,
+          role,
+          is_active,
+          created_at
+        `,
+        [name.trim(), email.trim(), passwordHash, role, existingUser.id],
+      );
+
+      await client.query("COMMIT");
+
+      return res.status(200).json({
+        message: `${role} restored successfully`,
+        user: restored.rows[0],
+      });
+    }
+
+    // CREATE NEW USER
+    const passwordHash = await bcrypt.hash(password, 12);
+
+    const result = await client.query(
+      `
+      INSERT INTO users
+      (
+        name,
+        email,
+        password_hash,
+        role,
+        must_change_password,
+        is_active
+      )
+      VALUES ($1, $2, $3, $4, false, true)
+      RETURNING
+        id,
+        name,
+        email,
+        role,
+        is_active,
+        created_at
+      `,
+      [name.trim(), email.trim(), passwordHash, role],
+    );
+
+    await client.query("COMMIT");
+
+    return res.status(201).json({
+      message: `${role} created successfully`,
+      user: result.rows[0],
+    });
+  } catch (err) {
+    await client.query("ROLLBACK");
+
+    console.error("createAdminAccessUser Error:", err);
+
+    if (err.code === "23505") {
       return res.status(409).json({
         field: "email",
         message: "Email already exists",
       });
     }
 
-    // 2️⃣ Validate company
-    const comp = await client.query(`SELECT id FROM companies WHERE id=$1`, [
-      companyId,
-    ]);
-
-    if (comp.rowCount === 0) {
-      await client.query("ROLLBACK");
-      return res.status(404).json({ message: "Company not found" });
-    }
-
-    // 3️⃣ Generate password
-    const tempPassword = crypto.randomBytes(6).toString("hex");
-    const hash = await bcrypt.hash(tempPassword, 12);
-
-    // 4️⃣ Create user
-    const userRes = await client.query(
-      `INSERT INTO users
-       (name,email,password_hash,role,must_change_password)
-       VALUES ($1,$2,$3,'collaborator',true)
-       RETURNING id,name,email`,
-      [name.trim(), email.trim(), hash],
-    );
-
-    const user = userRes.rows[0];
-
-    // 5️⃣ Link to company
-    await client.query(
-      `INSERT INTO user_companies (user_id, company_id)
-       VALUES ($1,$2)`,
-      [user.id, companyId],
-    );
-
-    await client.query("COMMIT");
-
-    // 6️⃣ Send email async
-    // 6️⃣ Send email async
-    Promise.resolve().then(async () => {
-      try {
-        await sendCustomerCredentials({
-          toEmail: email,
-          name,
-          tempPassword,
-          accountType: "Collaborator Account",
-        });
-      } catch (err) {
-        console.error("Collaborator email failed:", err);
-      }
+    return res.status(500).json({
+      message: "Server error",
     });
-
-    res.status(201).json({
-      message: "Collaborator created successfully",
-      collaborator: user,
-    });
-  } catch (err) {
-    await client.query("ROLLBACK");
-    console.error("CreateCollaborator Error:", err);
-    res.status(500).json({ message: "Server error" });
   } finally {
     client.release();
   }
 };
 
-/* ---------------------------------------------------
-   Delete collaborator (Customer Company Member)
---------------------------------------------------- */
-export const deleteCollaborator = async (req, res) => {
+export const getAdminAccessUsers = async (req, res) => {
+  try {
+    const result = await pool.query(
+      `
+  SELECT
+    id,
+    name,
+    email,
+    role,
+    is_active,
+    deleted_at,
+    created_at,
+    last_login
+  FROM users
+  WHERE email IS NOT NULL
+  ORDER BY created_at DESC
+  `,
+    );
+
+    res.json(result.rows);
+  } catch (err) {
+    console.error("getAdminAccessUsers Error:", err);
+
+    res.status(500).json({
+      message: "Server error",
+    });
+  }
+};
+
+export const toggleAdminAccessUser = async (req, res) => {
   const { userId } = req.params;
-  const client = await pool.connect();
 
   try {
-    await client.query("BEGIN");
-
-    // 1️⃣ detach documents from this user
-    await client.query(
-      `UPDATE document_versions
-       SET uploaded_by = NULL
-       WHERE uploaded_by = $1`,
-      [userId],
-    );
-
-    // 2️⃣ remove company mapping
-    await client.query(
-      `DELETE FROM user_companies
-       WHERE user_id = $1`,
-      [userId],
-    );
-
-    // 3️⃣ delete user
-    const result = await client.query(
-      `DELETE FROM users
-       WHERE id = $1 AND role='collaborator'
-       RETURNING id`,
+    const result = await pool.query(
+      `
+      UPDATE users
+      SET
+        is_active = NOT is_active,
+        deleted_at = CASE
+          WHEN is_active = true THEN NOW()
+          ELSE NULL
+        END
+      WHERE id = $1
+      RETURNING id, is_active, role
+      `,
       [userId],
     );
 
     if (result.rowCount === 0) {
-      await client.query("ROLLBACK");
-      return res.status(404).json({ message: "Collaborator not found" });
+      return res.status(404).json({
+        message: "User not found",
+      });
     }
 
-    await client.query("COMMIT");
-
-    res.json({ message: "Collaborator deleted permanently" });
+    res.json({
+      message: "User status updated successfully",
+      user: result.rows[0],
+    });
   } catch (err) {
-    await client.query("ROLLBACK");
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
-  } finally {
-    client.release();
+    console.error("toggleAdminAccessUser Error:", err);
+
+    res.status(500).json({
+      message: "Server error",
+    });
+  }
+};
+
+export const updateAdminAccessUser = async (req, res) => {
+  const { userId } = req.params;
+
+  const { name, email, role, password } = req.body;
+
+  try {
+    // Duplicate email check
+    const existing = await pool.query(
+      `
+      SELECT id
+      FROM users
+      WHERE LOWER(email) = LOWER($1)
+        AND id <> $2
+      LIMIT 1
+      `,
+      [email.trim(), userId],
+    );
+
+    if (existing.rowCount > 0) {
+      return res.status(409).json({
+        field: "email",
+        message: "Email already exists",
+      });
+    }
+
+    let passwordHashQuery = "";
+    let values = [name, email, role, userId];
+
+    // Password update
+    if (password?.trim()) {
+      const hash = await bcrypt.hash(password, 12);
+
+      passwordHashQuery = `,
+        password_hash = $5
+      `;
+
+      values.push(hash);
+    }
+
+    const result = await pool.query(
+      `
+      UPDATE users
+      SET
+        name = $1,
+        email = $2,
+        role = $3
+        ${passwordHashQuery}
+      WHERE id = $4
+      RETURNING
+        id,
+        name,
+        email,
+        role,
+        is_active
+      `,
+      values,
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    res.json({
+      message: "User updated successfully",
+      user: result.rows[0],
+    });
+  } catch (err) {
+    console.error("updateAdminAccessUser Error:", err);
+
+    res.status(500).json({
+      message: "Server error",
+    });
   }
 };

@@ -1,328 +1,910 @@
-// src/pages/admin/CustomerList.jsx
-import React, { useEffect, useLayoutEffect, useState } from "react";
+// // src/pages/admin/CustomerList.jsx
+
+// import React, { useEffect, useLayoutEffect, useMemo, useState } from "react";
+// import { useNavigate } from "react-router-dom";
+// import { useAdminApi } from "../../api/adminApi";
+// import Swal from "sweetalert2";
+// import CreateCustomerModal from "../../components/modals/CreateCustomerModal";
+// import EditCustomerModal from "../../components/modals/EditCustomerModal";
+// import { useBreadcrumb } from "../../context/BreadcrumbContext";
+// import {
+//   Plus,
+//   Pencil,
+//   Trash2,
+//   Calendar,
+//   Building2,
+//   ClipboardList,
+//   Search,
+//   Clock,
+//   Users,
+//   MapPin,
+//   Hash,
+//   Filter,
+//   Download,
+//   MoreVertical,
+//   Eye,
+//   TrendingUp,
+//   Activity,
+// } from "lucide-react";
+// import { toast } from "react-hot-toast";
+
+// export default function CustomerList() {
+//   const { getCustomers, deleteCompany } = useAdminApi();
+//   const { setBreadcrumb } = useBreadcrumb();
+//   const navigate = useNavigate();
+
+//   const [companies, setCompanies] = useState([]);
+//   const [loading, setLoading] = useState(true);
+//   const [showCreateModal, setShowCreateModal] = useState(false);
+//   const [editCompanyId, setEditCompanyId] = useState(null);
+//   const [search, setSearch] = useState("");
+
+//   const getCompanyId = (company) => company.company_id || company.id || null;
+
+//   const getCompanyName = (company) =>
+//     company.company_name || company.name || "Unnamed Company";
+
+//   const loadCompanies = async () => {
+//     try {
+//       setLoading(true);
+//       const res = await getCustomers();
+//       setCompanies(Array.isArray(res.data) ? res.data : []);
+//     } catch (err) {
+//       console.error("Load companies error", err);
+//       toast.error("Failed to load companies");
+//     } finally {
+//       setLoading(false);
+//     }
+//   };
+
+//   useEffect(() => {
+//     loadCompanies();
+//   }, []);
+
+//   useLayoutEffect(() => {
+//     setBreadcrumb([
+//       { label: "Dashboard", to: "/dashboard" },
+//       { label: "Companies" },
+//     ]);
+//   }, [setBreadcrumb]);
+
+//   const filteredCompanies = useMemo(() => {
+//     const q = search.trim().toLowerCase();
+//     if (!q) return companies;
+
+//     return companies.filter((company) => {
+//       const name = getCompanyName(company).toLowerCase();
+//       const externalId = String(company.external_id || "").toLowerCase();
+//       const location = String(company.location || "").toLowerCase();
+//       const contactPerson = String(company.contact_person || "").toLowerCase();
+
+//       return (
+//         name.includes(q) ||
+//         externalId.includes(q) ||
+//         location.includes(q) ||
+//         contactPerson.includes(q)
+//       );
+//     });
+//   }, [companies, search]);
+
+//   const handleDelete = async (company, fallbackName) => {
+//     const id = getCompanyId(company);
+//     const name = fallbackName || getCompanyName(company);
+
+//     if (!id) {
+//       toast.error("Missing company ID");
+//       return;
+//     }
+
+//     const { value: typedName } = await Swal.fire({
+//       title: "Delete Company?",
+//       html: `
+//         <div style="text-align:left;margin-top:16px;">
+//           <p style="color:#64748b;font-size:0.9rem;margin-bottom:12px;">
+//             This action cannot be undone. To confirm, type the company name:
+//           </p>
+//           <p style="color:#1e293b;font-weight:600;font-size:1rem;margin-bottom:8px;padding:10px;background:#f1f5f9;border-radius:8px;text-align:center;">
+//             ${name}
+//           </p>
+//           <input
+//             id="company-name-input"
+//             type="text"
+//             placeholder="Type company name here"
+//             style="
+//               width:100%;box-sizing:border-box;
+//               padding:12px 14px;margin-top:8px;
+//               border:2px solid #e2e8f0;border-radius:10px;
+//               font-size:0.9rem;color:#1e293b;
+//               outline:none;transition:all 0.2s;
+//             "
+//             onfocus="this.style.borderColor='#dc2626';this.style.boxShadow='0 0 0 3px rgba(220,38,38,0.1)'"
+//             onblur="this.style.borderColor='#e2e8f0';this.style.boxShadow='none'"
+//           />
+//         </div>
+//       `,
+//       icon: "warning",
+//       showCancelButton: true,
+//       confirmButtonColor: "#dc2626",
+//       cancelButtonColor: "#6b7280",
+//       confirmButtonText: "Delete Forever",
+//       cancelButtonText: "Cancel",
+//       customClass: {
+//         popup: "rounded-2xl shadow-xl",
+//       },
+//       didOpen: () => {
+//         setTimeout(() => {
+//           document.getElementById("company-name-input")?.focus();
+//         }, 100);
+//       },
+//       preConfirm: () => {
+//         const input = document.getElementById("company-name-input").value;
+//         if (input.trim() !== name) {
+//           Swal.showValidationMessage(
+//             `Company name doesn't match. Please type exactly: ${name}`,
+//           );
+//           return false;
+//         }
+//         return input;
+//       },
+//     });
+
+//     if (!typedName) return;
+
+//     try {
+//       await deleteCompany(id);
+//       setCompanies((prev) => prev.filter((c) => getCompanyId(c) !== id));
+//       toast.success("Company deleted successfully");
+//       Swal.fire({
+//         icon: "success",
+//         title: "Company Deleted",
+//         toast: true,
+//         position: "top-center",
+//         timer: 2200,
+//         showConfirmButton: false,
+//       });
+//     } catch (err) {
+//       console.error("Delete company error:", err);
+//       Swal.fire({
+//         icon: "error",
+//         title: "Delete Failed",
+//         text: err?.response?.data?.message || "Could not delete company",
+//       });
+//     }
+//   };
+
+//   const formatDateTime = (value) => {
+//     if (!value) return "-";
+//     const date = new Date(value);
+//     if (Number.isNaN(date.getTime())) return "-";
+
+//     return {
+//       date: date.toLocaleDateString("en-US", {
+//         month: "short",
+//         day: "numeric",
+//         year: "numeric",
+//       }),
+//       time: date.toLocaleTimeString("en-US", {
+//         hour: "2-digit",
+//         minute: "2-digit",
+//       }),
+//     };
+//   };
+
+//   if (loading) {
+//     return (
+//       <div className="w-full min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20 flex items-center justify-center p-4">
+//         <div className="text-center space-y-6">
+//           <div className="relative inline-flex items-center justify-center">
+//             {/* Outer glow ring */}
+//             <div className="absolute w-32 h-32 rounded-full bg-gradient-to-r from-blue-400/20 to-indigo-400/20 animate-ping" />
+
+//             {/* Spinning gradient border */}
+//             <div
+//               className="absolute w-28 h-28 rounded-full border-4 border-transparent bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500 animate-spin"
+//               style={{
+//                 WebkitMaskImage:
+//                   "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+//                 WebkitMaskComposite: "xor",
+//                 maskComposite: "exclude",
+//                 padding: "4px",
+//               }}
+//             />
+
+//             {/* Center icon container */}
+//             <div className="relative w-20 h-20 rounded-full bg-white shadow-2xl shadow-indigo-500/30 flex items-center justify-center">
+//               <div className="absolute inset-0 rounded-full bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-600 opacity-90" />
+//               <Building2
+//                 className="w-10 h-10 text-white relative z-10 animate-pulse"
+//                 strokeWidth={2.5}
+//               />
+//             </div>
+//           </div>
+
+//           <div className="space-y-2">
+//             <h2 className="text-2xl font-bold bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 bg-clip-text text-transparent">
+//               Loading Companies
+//             </h2>
+//             <p className="text-sm text-gray-500 font-medium">
+//               Fetching your company data...
+//             </p>
+//           </div>
+
+//           {/* Loading dots */}
+//           <div className="flex items-center justify-center gap-2">
+//             <div
+//               className="w-2 h-2 rounded-full bg-blue-500 animate-bounce"
+//               style={{ animationDelay: "0ms" }}
+//             />
+//             <div
+//               className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce"
+//               style={{ animationDelay: "150ms" }}
+//             />
+//             <div
+//               className="w-2 h-2 rounded-full bg-violet-500 animate-bounce"
+//               style={{ animationDelay: "300ms" }}
+//             />
+//           </div>
+//         </div>
+//       </div>
+//     );
+//   }
+
+//   return (
+//     <div className="w-full min-h-full bg-gradient-to-br from-slate-50 via-white to-indigo-50/20">
+//       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+//         {/* Enhanced Header Section */}
+//         <div className="space-y-6">
+//           {/* Title & Action Row */}
+//           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+//             <div className="space-y-3">
+//               <div className="flex items-center gap-3">
+//                 <div className="relative">
+//                   <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-2xl blur-lg opacity-30" />
+//                   <div className="relative p-3.5 bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 rounded-2xl shadow-xl shadow-blue-500/25">
+//                     <Building2
+//                       className="w-6 h-6 text-white"
+//                       strokeWidth={2.5}
+//                     />
+//                   </div>
+//                 </div>
+//                 <div>
+//                   <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 tracking-tight">
+//                     Companies
+//                   </h1>
+//                   <p className="text-sm text-gray-500 font-medium mt-0.5">
+//                     Manage your enterprise organizations
+//                   </p>
+//                 </div>
+//               </div>
+//             </div>
+
+//             <div className="flex items-center gap-3">
+//               {/* <button className="hidden lg:inline-flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 font-semibold text-sm rounded-xl shadow-sm hover:shadow transition-all duration-200">
+//                 <Download className="w-4 h-4" />
+//                 Export
+//               </button> */}
+
+//               <button
+//                 onClick={() => setShowCreateModal(true)}
+//                 className="w-full lg:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 hover:from-blue-700 hover:via-indigo-700 hover:to-violet-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-indigo-500/30 hover:shadow-xl hover:shadow-indigo-500/40 active:scale-[0.98] transition-all duration-200"
+//               >
+//                 <Plus className="w-4.5 h-4.5" strokeWidth={2.5} />
+//                 New Company
+//               </button>
+//             </div>
+//           </div>
+
+//           {/* Search & Filter Bar */}
+//           <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4">
+//             <div className="flex flex-col lg:flex-row lg:items-center gap-4">
+//               <div className="relative flex-1">
+//                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+//                 <input
+//                   value={search}
+//                   onChange={(e) => setSearch(e.target.value)}
+//                   placeholder="Search by company name, ID, location, or contact..."
+//                   className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50 outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all text-sm font-medium placeholder:text-gray-400"
+//                 />
+//                 {search && (
+//                   <button
+//                     onClick={() => setSearch("")}
+//                     className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-gray-100 rounded-lg transition-colors"
+//                   >
+//                     <span className="text-gray-400 text-sm">✕</span>
+//                   </button>
+//                 )}
+//               </div>
+
+//               <div className="flex items-center gap-3">
+//                 <button className="inline-flex items-center gap-2 px-4 py-3 bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 font-semibold text-sm rounded-xl transition-all">
+//                   <Filter className="w-4 h-4" />
+//                   <span className="hidden sm:inline">Filters</span>
+//                 </button>
+
+//                 <div className="flex items-center gap-2 px-4 py-3 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl">
+//                   <Building2 className="w-4 h-4 text-indigo-600" />
+//                   <span className="text-sm font-bold text-indigo-900">
+//                     {filteredCompanies.length}
+//                   </span>
+//                   <span className="text-sm text-indigo-600 font-medium hidden sm:inline">
+//                     results
+//                   </span>
+//                 </div>
+//               </div>
+//             </div>
+//           </div>
+//         </div>
+
+//         {/* Companies List */}
+//         {filteredCompanies.length === 0 ? (
+//           <div className="bg-gradient-to-br from-gray-50 to-slate-50 rounded-3xl border-2 border-dashed border-gray-200 p-12 sm:p-20 text-center">
+//             <div className="max-w-md mx-auto space-y-6">
+//               <div className="relative inline-flex">
+//                 <div className="absolute inset-0 bg-gradient-to-br from-indigo-100 to-blue-100 rounded-3xl blur-2xl opacity-60" />
+//                 <div className="relative w-24 h-24 mx-auto bg-gradient-to-br from-indigo-50 to-blue-50 rounded-3xl flex items-center justify-center border border-indigo-100 shadow-xl">
+//                   <ClipboardList
+//                     className="w-12 h-12 text-indigo-400"
+//                     strokeWidth={2}
+//                   />
+//                 </div>
+//               </div>
+
+//               <div className="space-y-2">
+//                 <h3 className="text-2xl font-black text-gray-900">
+//                   {search ? "No Matches Found" : "No Companies Yet"}
+//                 </h3>
+//                 <p className="text-sm text-gray-500 font-medium max-w-xs mx-auto">
+//                   {search
+//                     ? "Try adjusting your search terms or filters to find what you're looking for."
+//                     : "Get started by creating your first company profile to manage your enterprise."}
+//                 </p>
+//               </div>
+
+//               {!search && (
+//                 <button
+//                   onClick={() => setShowCreateModal(true)}
+//                   className="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-indigo-500/30 transition-all hover:scale-105"
+//                 >
+//                   <Plus className="w-5 h-5" strokeWidth={2.5} />
+//                   Create Your First Company
+//                 </button>
+//               )}
+//             </div>
+//           </div>
+//         ) : (
+//           <>
+//             {/* Desktop Table */}
+//             <div className="hidden lg:block rounded-2xl border border-gray-200 overflow-hidden shadow-lg bg-white">
+//               <div className="overflow-x-auto">
+//                 <table className="w-full">
+//                   <thead>
+//                     <tr className="bg-gradient-to-r from-gray-50 via-slate-50 to-gray-50 border-b border-gray-200">
+//                       <th className="px-6 py-4 text-left">
+//                         <span className="text-xs font-black text-gray-600 uppercase tracking-wider flex items-center gap-2">
+//                           <Building2 className="w-4 h-4 text-gray-400" />
+//                           Company Details
+//                         </span>
+//                       </th>
+//                       <th className="px-6 py-4 text-left">
+//                         <span className="text-xs font-black text-gray-600 uppercase tracking-wider flex items-center gap-2">
+//                           <Users className="w-4 h-4 text-gray-400" />
+//                           Contact Info
+//                         </span>
+//                       </th>
+//                       <th className="px-6 py-4 text-left">
+//                         <span className="text-xs font-black text-gray-600 uppercase tracking-wider flex items-center gap-2">
+//                           <MapPin className="w-4 h-4 text-gray-400" />
+//                           Location
+//                         </span>
+//                       </th>
+//                       <th className="px-6 py-4 text-left">
+//                         <span className="text-xs font-black text-gray-600 uppercase tracking-wider flex items-center gap-2">
+//                           <Calendar className="w-4 h-4 text-gray-400" />
+//                           Created
+//                         </span>
+//                       </th>
+//                       <th className="px-6 py-4 text-right">
+//                         <span className="text-xs font-black text-gray-600 uppercase tracking-wider">
+//                           Actions
+//                         </span>
+//                       </th>
+//                     </tr>
+//                   </thead>
+
+//                   <tbody className="divide-y divide-gray-100 bg-white">
+//                     {filteredCompanies.map((company, index) => {
+//                       const id = getCompanyId(company);
+//                       const name = getCompanyName(company);
+//                       const contactPerson = company.contact_person || "-";
+//                       const location = company.location || "-";
+//                       const created = formatDateTime(
+//                         company.created_at || company.register_date,
+//                       );
+
+//                       return (
+//                         <tr
+//                           key={id || index}
+//                           className="group hover:bg-gradient-to-r hover:from-blue-50/50 hover:via-indigo-50/30 hover:to-violet-50/20 transition-all duration-200"
+//                         >
+//                           <td className="px-6 py-5">
+//                             <div
+//                               onClick={() =>
+//                                 id && navigate(`/admin/company/${id}`)
+//                               }
+//                               className={`flex items-center gap-4 ${
+//                                 id ? "cursor-pointer" : ""
+//                               }`}
+//                             >
+//                               <div className="relative flex-shrink-0">
+//                                 <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-600 flex items-center justify-center text-white font-black text-base shadow-lg shadow-indigo-500/30 group-hover:scale-110 transition-transform">
+//                                   {name.charAt(0).toUpperCase()}
+//                                 </div>
+//                                 <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-400 rounded-full border-2 border-white shadow-sm" />
+//                               </div>
+//                               <div className="min-w-0">
+//                                 <h3 className="font-bold text-gray-900 text-base group-hover:text-indigo-600 transition-colors truncate">
+//                                   {name}
+//                                 </h3>
+//                                 <div className="flex items-center gap-2 mt-1">
+//                                   <Hash className="w-3 h-3 text-gray-400" />
+//                                   <span className="text-xs text-gray-500 font-medium">
+//                                     {company.external_id || "No ID"}
+//                                   </span>
+//                                 </div>
+//                               </div>
+//                             </div>
+//                           </td>
+
+//                           <td className="px-6 py-5">
+//                             <div className="space-y-1">
+//                               <p className="text-sm font-semibold text-gray-900">
+//                                 {contactPerson}
+//                               </p>
+//                               <p className="text-xs text-gray-500">
+//                                 Primary Contact
+//                               </p>
+//                             </div>
+//                           </td>
+
+//                           <td className="px-6 py-5">
+//                             <div className="flex items-center gap-2">
+//                               <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0" />
+//                               <span className="text-sm text-gray-700 font-medium truncate">
+//                                 {location}
+//                               </span>
+//                             </div>
+//                           </td>
+
+//                           <td className="px-6 py-5">
+//                             <div className="space-y-1">
+//                               <div className="flex items-center gap-2">
+//                                 <Calendar className="w-3.5 h-3.5 text-gray-400" />
+//                                 <span className="text-sm font-medium text-gray-700">
+//                                   {created.date}
+//                                 </span>
+//                               </div>
+//                               <div className="flex items-center gap-2">
+//                                 <Clock className="w-3.5 h-3.5 text-gray-400" />
+//                                 <span className="text-xs text-gray-500">
+//                                   {created.time}
+//                                 </span>
+//                               </div>
+//                             </div>
+//                           </td>
+
+//                           <td className="px-6 py-5">
+//                             <div className="flex items-center justify-end gap-2">
+//                               <button
+//                                 onClick={() =>
+//                                   id && navigate(`/admin/company/${id}`)
+//                                 }
+//                                 disabled={!id}
+//                                 className="p-2.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all duration-200 hover:scale-110 disabled:opacity-40 disabled:cursor-not-allowed group/btn"
+//                                 title="View Details"
+//                               >
+//                                 <Eye className="w-4.5 h-4.5" />
+//                               </button>
+
+//                               <button
+//                                 onClick={() => setEditCompanyId(id)}
+//                                 disabled={!id}
+//                                 className="p-2.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-all duration-200 hover:scale-110 disabled:opacity-40 disabled:cursor-not-allowed"
+//                                 title="Edit"
+//                               >
+//                                 <Pencil className="w-4.5 h-4.5" />
+//                               </button>
+
+//                               <button
+//                                 onClick={() => handleDelete(company, name)}
+//                                 disabled={!id}
+//                                 className="p-2.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all duration-200 hover:scale-110 disabled:opacity-40 disabled:cursor-not-allowed"
+//                                 title="Delete"
+//                               >
+//                                 <Trash2 className="w-4.5 h-4.5" />
+//                               </button>
+//                             </div>
+//                           </td>
+//                         </tr>
+//                       );
+//                     })}
+//                   </tbody>
+//                 </table>
+//               </div>
+
+//               {/* Table Footer */}
+//               <div className="bg-gradient-to-r from-gray-50 to-slate-50 px-6 py-4 border-t border-gray-200">
+//                 <div className="flex items-center justify-between">
+//                   <div className="flex items-center gap-2 text-sm text-gray-600">
+//                     <Building2 className="w-4 h-4 text-gray-400" />
+//                     Showing{" "}
+//                     <span className="font-bold text-gray-900">
+//                       {filteredCompanies.length}
+//                     </span>{" "}
+//                     of{" "}
+//                     <span className="font-bold text-gray-900">
+//                       {companies.length}
+//                     </span>{" "}
+//                     companies
+//                   </div>
+
+//                   <div className="text-xs text-gray-500 font-medium">
+//                     Last updated: {new Date().toLocaleTimeString()}
+//                   </div>
+//                 </div>
+//               </div>
+//             </div>
+
+//             {/* Mobile Cards */}
+//             <div className="lg:hidden space-y-4">
+//               {filteredCompanies.map((company, index) => {
+//                 const id = getCompanyId(company);
+//                 const name = getCompanyName(company);
+//                 const contactPerson = company.contact_person || "-";
+//                 const location = company.location || "-";
+//                 const created = formatDateTime(
+//                   company.created_at || company.register_date,
+//                 );
+
+//                 return (
+//                   <div
+//                     key={id || index}
+//                     className="bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden"
+//                   >
+//                     <div className="p-5">
+//                       <div className="flex items-start gap-4">
+//                         <div className="relative flex-shrink-0">
+//                           <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-600 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-indigo-500/30">
+//                             {name.charAt(0).toUpperCase()}
+//                           </div>
+//                           <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-400 rounded-full border-2 border-white" />
+//                         </div>
+
+//                         <div className="flex-1 min-w-0">
+//                           <h3 className="font-bold text-gray-900 text-base truncate">
+//                             {name}
+//                           </h3>
+//                           <div className="flex items-center gap-1.5 mt-1">
+//                             <Hash className="w-3 h-3 text-gray-400" />
+//                             <span className="text-xs text-gray-500 font-medium">
+//                               {company.external_id || "No ID"}
+//                             </span>
+//                           </div>
+//                         </div>
+
+//                         <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+//                           <MoreVertical className="w-5 h-5 text-gray-400" />
+//                         </button>
+//                       </div>
+
+//                       <div className="mt-4 space-y-3">
+//                         <div className="flex items-center gap-2.5 text-sm">
+//                           <div className="p-2 bg-blue-50 rounded-lg">
+//                             <Users className="w-4 h-4 text-blue-600" />
+//                           </div>
+//                           <div className="flex-1 min-w-0">
+//                             <p className="text-xs text-gray-500 font-medium">
+//                               Contact Person
+//                             </p>
+//                             <p className="text-sm font-semibold text-gray-900 truncate">
+//                               {contactPerson}
+//                             </p>
+//                           </div>
+//                         </div>
+
+//                         <div className="flex items-center gap-2.5 text-sm">
+//                           <div className="p-2 bg-violet-50 rounded-lg">
+//                             <MapPin className="w-4 h-4 text-violet-600" />
+//                           </div>
+//                           <div className="flex-1 min-w-0">
+//                             <p className="text-xs text-gray-500 font-medium">
+//                               Location
+//                             </p>
+//                             <p className="text-sm font-semibold text-gray-900 truncate">
+//                               {location}
+//                             </p>
+//                           </div>
+//                         </div>
+
+//                         <div className="flex items-center gap-2.5 text-sm">
+//                           <div className="p-2 bg-emerald-50 rounded-lg">
+//                             <Calendar className="w-4 h-4 text-emerald-600" />
+//                           </div>
+//                           <div className="flex-1 min-w-0">
+//                             <p className="text-xs text-gray-500 font-medium">
+//                               Created
+//                             </p>
+//                             <p className="text-sm font-semibold text-gray-900">
+//                               {created.date} • {created.time}
+//                             </p>
+//                           </div>
+//                         </div>
+//                       </div>
+//                     </div>
+
+//                     <div className="flex border-t border-gray-100 divide-x divide-gray-100">
+//                       <button
+//                         onClick={() => id && navigate(`/admin/company/${id}`)}
+//                         disabled={!id}
+//                         className="flex-1 flex items-center justify-center gap-2 py-3.5 text-sm font-bold text-blue-600 hover:bg-blue-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+//                       >
+//                         <Eye className="w-4 h-4" />
+//                         View
+//                       </button>
+//                       <button
+//                         onClick={() => setEditCompanyId(id)}
+//                         disabled={!id}
+//                         className="flex-1 flex items-center justify-center gap-2 py-3.5 text-sm font-bold text-amber-600 hover:bg-amber-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+//                       >
+//                         <Pencil className="w-4 h-4" />
+//                         Edit
+//                       </button>
+//                       <button
+//                         onClick={() => handleDelete(company, name)}
+//                         disabled={!id}
+//                         className="flex-1 flex items-center justify-center gap-2 py-3.5 text-sm font-bold text-red-600 hover:bg-red-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+//                       >
+//                         <Trash2 className="w-4 h-4" />
+//                         Delete
+//                       </button>
+//                     </div>
+//                   </div>
+//                 );
+//               })}
+//             </div>
+//           </>
+//         )}
+//       </div>
+
+//       <CreateCustomerModal
+//         open={showCreateModal}
+//         onClose={() => setShowCreateModal(false)}
+//         onSuccess={loadCompanies}
+//       />
+
+//       <EditCustomerModal
+//         open={!!editCompanyId}
+//         companyId={editCompanyId}
+//         onClose={() => setEditCompanyId(null)}
+//         onSuccess={loadCompanies}
+//       />
+//     </div>
+//   );
+// }
+
+import React, { useEffect, useLayoutEffect, useMemo, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
+
 import { useAdminApi } from "../../api/adminApi";
+
 import Swal from "sweetalert2";
+
 import CreateCustomerModal from "../../components/modals/CreateCustomerModal";
+
 import EditCustomerModal from "../../components/modals/EditCustomerModal";
+
 import { useBreadcrumb } from "../../context/BreadcrumbContext";
 
 import {
   Plus,
-  Eye,
   Pencil,
   Trash2,
   Calendar,
   Building2,
   ClipboardList,
-  Users,
-  Mail,
+  Search,
   Clock,
-  UserPlus,
-  Shield,
-  UserCheck,
-  ChevronDown,
-  ChevronUp,
-  X,
+  Users,
+  MapPin,
+  Hash,
+  Filter,
+  Eye,
+  Activity,
+  Loader2,
+  ChevronRight,
+  Sparkles,
 } from "lucide-react";
 
 import { toast } from "react-hot-toast";
 
 export default function CustomerList() {
-  const {
-    getCustomers,
-    deleteCompany,
-    createCollaborator,
-    deleteCollaborator,
-  } = useAdminApi();
+  const { getCustomers, deleteCompany } = useAdminApi();
 
   const { setBreadcrumb } = useBreadcrumb();
 
-  const [customers, setCustomers] = useState([]);
-  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+
+  const [companies, setCompanies] = useState([]);
+
+  const [loading, setLoading] = useState(true);
+
   const [showCreateModal, setShowCreateModal] = useState(false);
+
   const [editCompanyId, setEditCompanyId] = useState(null);
-  const [expandedMobile, setExpandedMobile] = useState({});
 
-  const toggleMobileExpand = (id) => {
-    setExpandedMobile((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
+  const [search, setSearch] = useState("");
 
-  const loadCustomers = async () => {
+  // ================= HELPERS =================
+  const getCompanyId = (company) => company.company_id || company.id || null;
+
+  const getCompanyName = (company) =>
+    company.company_name || company.name || "Unnamed Company";
+
+  // ================= LOAD =================
+  const loadCompanies = async () => {
     try {
+      setLoading(true);
+
       const res = await getCustomers();
-      setCustomers(res.data || []);
+
+      setCompanies(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
-      console.error("Load customers error", err);
+      console.error("Load companies error", err);
+
+      toast.error("Failed to load companies");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleAddCollaborator = async (companyId) => {
-    const { value: form } = await Swal.fire({
-      title: "",
-      html: `
-        <div style="text-align:center;padding-top:8px;">
-          <div style="
-            width:56px;height:56px;margin:0 auto 16px;
-            background:linear-gradient(135deg,#6366f1,#8b5cf6);
-            border-radius:16px;display:flex;align-items:center;justify-content:center;
-            box-shadow:0 8px 24px rgba(99,102,241,0.3);
-          ">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-              <circle cx="9" cy="7" r="4"/>
-              <line x1="19" y1="8" x2="19" y2="14"/>
-              <line x1="22" y1="11" x2="16" y2="11"/>
-            </svg>
-          </div>
-          <h2 style="font-size:1.25rem;font-weight:700;color:#1e293b;margin:0 0 4px;">Add Collaborator</h2>
-          <p style="font-size:0.85rem;color:#94a3b8;margin:0 0 20px;">Invite a team member by email</p>
-        </div>
-        <div style="text-align:left;">
-          <label style="display:block;font-size:0.75rem;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">
-            Email Address
-          </label>
-          <div style="position:relative;">
-            <div style="position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none;">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect width="20" height="16" x="2" y="4" rx="2"/>
-                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-              </svg>
-            </div>
-            <input
-              id="email"
-              type="email"
-              placeholder="collaborator@company.com"
-              style="
-                width:100%;box-sizing:border-box;
-                padding:13px 16px 13px 44px;
-                border:2px solid #e2e8f0;border-radius:12px;
-                font-size:0.95rem;color:#1e293b;
-                background:#f8fafc;outline:none;
-                transition:all 0.2s ease;
-              "
-              onfocus="this.style.borderColor='#6366f1';this.style.background='#ffffff';this.style.boxShadow='0 0 0 4px rgba(99,102,241,0.08)'"
-              onblur="this.style.borderColor='#e2e8f0';this.style.background='#f8fafc';this.style.boxShadow='none'"
-            />
-          </div>
-        </div>
-      `,
-      showCancelButton: true,
-      confirmButtonText: "Add Collaborator",
-      cancelButtonText: "Cancel",
-      focusConfirm: false,
-      buttonsStyling: false,
-      customClass: {
-        popup: "swal-collab-popup",
-        confirmButton: "swal-collab-confirm",
-        cancelButton: "swal-collab-cancel",
-        actions: "swal-collab-actions",
-      },
-      didOpen: () => {
-        const s = document.createElement("style");
-        s.textContent = `
-          .swal-collab-popup{border-radius:24px!important;padding:28px 28px 24px!important;max-width:440px!important;width:92vw!important;box-shadow:0 25px 60px rgba(0,0,0,0.12),0 0 0 1px rgba(0,0,0,0.04)!important;border:none!important;}
-          .swal-collab-actions{gap:10px!important;padding:20px 0 0!important;flex-direction:row-reverse!important;}
-          .swal-collab-confirm{background:linear-gradient(135deg,#6366f1,#8b5cf6)!important;color:#fff!important;border:none!important;padding:12px 28px!important;border-radius:12px!important;font-weight:600!important;font-size:0.9rem!important;cursor:pointer!important;box-shadow:0 4px 16px rgba(99,102,241,0.35)!important;transition:all 0.2s!important;}
-          .swal-collab-confirm:hover{transform:translateY(-1px)!important;box-shadow:0 6px 24px rgba(99,102,241,0.45)!important;}
-          .swal-collab-cancel{background:#f1f5f9!important;color:#64748b!important;border:1px solid #e2e8f0!important;padding:12px 24px!important;border-radius:12px!important;font-weight:600!important;font-size:0.9rem!important;cursor:pointer!important;transition:all 0.2s!important;}
-          .swal-collab-cancel:hover{background:#e2e8f0!important;color:#475569!important;}
-        `;
-        document.head.appendChild(s);
-        setTimeout(() => document.getElementById("email")?.focus(), 120);
-      },
-      preConfirm: () => ({
-        email: document.getElementById("email").value,
-      }),
-    });
-
-    if (!form?.email) return;
-
-    try {
-      await createCollaborator({
-        companyId,
-        email: form.email,
-      });
-
-      await loadCustomers();
-
-      Swal.fire({
-        icon: "success",
-        title: "Collaborator Added!",
-        text: "Team member has been invited successfully.",
-        timer: 2500,
-        showConfirmButton: false,
-        customClass: { popup: "swal-collab-popup" },
-        didOpen: () => {
-          const s = document.createElement("style");
-          s.textContent = `.swal-collab-popup{border-radius:24px!important;max-width:380px!important;width:90vw!important;}`;
-          document.head.appendChild(s);
-        },
-      });
-    } catch (err) {
-      Swal.fire({
-        icon: "error",
-        title: "Failed to Add",
-        text: err?.response?.data?.message || "Something went wrong",
-        customClass: { popup: "swal-collab-popup" },
-        didOpen: () => {
-          const s = document.createElement("style");
-          s.textContent = `.swal-collab-popup{border-radius:24px!important;max-width:380px!important;width:90vw!important;}`;
-          document.head.appendChild(s);
-        },
-      });
-    }
-  };
-
-  const handleDeleteCollaborator = async (id) => {
-    const confirm = await Swal.fire({
-      title: "Remove Collaborator?",
-      text: "This person will lose access immediately.",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#ef4444",
-      cancelButtonColor: "#6b7280",
-      confirmButtonText: "Remove",
-      cancelButtonText: "Cancel",
-    });
-
-    if (!confirm.isConfirmed) return;
-
-    try {
-      await deleteCollaborator(id);
-      await loadCustomers();
-
-      toast.success("Collaborator removed successfully");
-    } catch (err) {
-      toast.error("Failed to remove collaborator");
-    }
-  };
-
   useEffect(() => {
-    loadCustomers();
+    loadCompanies();
   }, []);
 
+  // ================= BREADCRUMB =================
   useLayoutEffect(() => {
     setBreadcrumb([
-      { label: "Dashboard", to: "/dashboard" },
-      { label: "Customers" },
+      {
+        label: "Dashboard",
+        to: "/dashboard",
+      },
+      { label: "Companies" },
     ]);
-  }, []);
+  }, [setBreadcrumb]);
 
-  // -------------------------------
-  // LOADING UI
-  // -------------------------------
-  if (loading) {
-    return (
-      <div className="w-full min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 flex items-center justify-center p-3 sm:p-6">
-        <div className="text-center space-y-4 sm:space-y-6">
-          {/* Animated Loader */}
-          <div className="relative inline-flex items-center justify-center">
-            {/* Outer pulsing ring */}
-            <div className="absolute w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 opacity-20 animate-ping"></div>
+  // ================= FILTER =================
+  const filteredCompanies = useMemo(() => {
+    const q = search.trim().toLowerCase();
 
-            {/* Middle ring */}
-            <div className="absolute w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full border-4 border-indigo-200 animate-pulse"></div>
+    if (!q) return companies;
 
-            {/* Main loader */}
-            <div className="relative w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full bg-gradient-to-br from-blue-500 via-indigo-500 to-indigo-700 flex items-center justify-center shadow-xl shadow-indigo-500/30">
-              <Building2 className="w-6 h-6 sm:w-8 sm:h-8 lg:w-10 lg:h-10 text-white animate-pulse" />
+    return companies.filter((company) => {
+      const name = getCompanyName(company).toLowerCase();
+
+      const externalId = String(company.external_id || "").toLowerCase();
+
+      const location = String(company.location || "").toLowerCase();
+
+      const contactPerson = String(company.contact_person || "").toLowerCase();
+
+      return (
+        name.includes(q) ||
+        externalId.includes(q) ||
+        location.includes(q) ||
+        contactPerson.includes(q)
+      );
+    });
+  }, [companies, search]);
+
+  // ================= DELETE =================
+  const handleDelete = async (company, fallbackName) => {
+    const id = getCompanyId(company);
+
+    const name = fallbackName || getCompanyName(company);
+
+    if (!id) {
+      toast.error("Missing company ID");
+
+      return;
+    }
+
+    const { value: typedName } = await Swal.fire({
+      title: "Delete Company?",
+      html: `
+          <div class="mt-3">
+            <div style="
+              padding:14px;
+              border-radius:16px;
+              background:#fef2f2;
+              color:#b91c1c;
+              font-weight:600;
+              font-size:14px;
+            ">
+              ${name}
             </div>
 
-            {/* Spinning outer ring */}
-            <div className="absolute w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full border-4 border-transparent border-t-blue-500 border-r-indigo-600 animate-spin"></div>
-          </div>
-
-          {/* Text */}
-          <div className="space-y-1 sm:space-y-2">
-            <h2 className="text-lg sm:text-xl lg:text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-              Loading Customers
-            </h2>
-            <p className="text-xs sm:text-sm lg:text-base text-gray-500">
-              Please wait we are about to Fetch company details and projects...
+            <p style="
+              margin-top:14px;
+              color:#64748b;
+              font-size:13px;
+            ">
+              This action cannot be undone. Type the company name to continue.
             </p>
-          </div>
 
-          {/* Loading dots */}
-          <div className="flex justify-center items-center gap-1 sm:gap-1.5">
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 animate-bounce"
-                style={{ animationDelay: `${i * 150}ms` }}
-              />
-            ))}
+            <input
+              id="company-name-input"
+              type="text"
+              placeholder="Type company name"
+              style="
+                width:100%;
+                box-sizing:border-box;
+                padding:12px 14px;
+                margin-top:12px;
+                border:1px solid #e2e8f0;
+                border-radius:14px;
+                font-size:14px;
+                outline:none;
+              "
+            />
           </div>
-        </div>
-      </div>
-    );
-  }
-  /* ---------- DELETE ---------- */
-  const handleDelete = async (id, name) => {
-    const { value: typedName } = await Swal.fire({
-      title: "Delete Customer?",
-      html: `
-      <div style="text-align:left;margin-top:16px;">
-        <p style="color:#64748b;font-size:0.9rem;margin-bottom:12px;">
-          This action cannot be undone. To confirm, type the company name:
-        </p>
-        <p style="color:#1e293b;font-weight:600;font-size:1rem;margin-bottom:8px;padding:10px;background:#f1f5f9;border-radius:8px;text-align:center;">
-          ${name}
-        </p>
-        <input
-          id="company-name-input"
-          type="text"
-          placeholder="Type company name here"
-          style="
-            width:100%;box-sizing:border-box;
-            padding:12px 14px;margin-top:8px;
-            border:2px solid #e2e8f0;border-radius:10px;
-            font-size:0.9rem;color:#1e293b;
-            outline:none;transition:all 0.2s;
-          "
-          onfocus="this.style.borderColor='#dc2626';this.style.boxShadow='0 0 0 3px rgba(220,38,38,0.1)'"
-          onblur="this.style.borderColor='#e2e8f0';this.style.boxShadow='none'"
-        />
-      </div>
-    `,
+        `,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#dc2626",
-      cancelButtonColor: "#6b7280",
+      reverseButtons: true,
       confirmButtonText: "Delete Forever",
       cancelButtonText: "Cancel",
+      buttonsStyling: false,
       customClass: {
-        popup: "rounded-2xl shadow-xl",
+        popup: "rounded-3xl shadow-2xl p-6",
+        actions: "flex gap-3 mt-5",
+        confirmButton: `
+            bg-red-600 hover:bg-red-700
+            text-white font-semibold
+            px-5 py-2.5 rounded-xl transition
+          `,
+        cancelButton: `
+            bg-slate-100 hover:bg-slate-200
+            text-slate-700 font-semibold
+            px-5 py-2.5 rounded-xl transition
+          `,
       },
       didOpen: () => {
-        // Auto-focus the input field
         setTimeout(() => {
           document.getElementById("company-name-input")?.focus();
         }, 100);
       },
       preConfirm: () => {
         const input = document.getElementById("company-name-input").value;
+
         if (input.trim() !== name) {
-          Swal.showValidationMessage(
-            `Company name doesn't match. Please type exactly: ${name}`,
-          );
+          Swal.showValidationMessage(`Please type exactly: ${name}`);
+
           return false;
         }
+
         return input;
       },
     });
 
-    // If user didn't type the correct name or cancelled
     if (!typedName) return;
 
-    // Proceed with deletion
     try {
       await deleteCompany(id);
-      setCustomers((prev) => prev.filter((c) => c.company_id !== id));
+
+      setCompanies((prev) => prev.filter((c) => getCompanyId(c) !== id));
+
+      toast.success("Company deleted successfully");
+
       Swal.fire({
         icon: "success",
         title: "Company Deleted",
@@ -332,6 +914,8 @@ export default function CustomerList() {
         showConfirmButton: false,
       });
     } catch (err) {
+      console.error("Delete company error:", err);
+
       Swal.fire({
         icon: "error",
         title: "Delete Failed",
@@ -340,356 +924,413 @@ export default function CustomerList() {
     }
   };
 
-  /* ---------- HELPERS ---------- */
-  const gradients = [
-    "from-indigo-500 to-blue-600",
-    "from-emerald-500 to-teal-600",
-    "from-amber-500 to-orange-600",
-    "from-rose-500 to-pink-600",
-    "from-violet-500 to-purple-600",
-    "from-cyan-500 to-sky-600",
-  ];
+  // ================= DATE =================
+  const formatDateTime = (value) => {
+    if (!value) return "-";
 
-  const getGradient = (i) => gradients[i % gradients.length];
+    const date = new Date(value);
 
-  /* =============================== RENDER =============================== */
-  return (
-    <div className="w-full min-h-full bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-        {/* ── HEADER ── */}
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2.5">
-                <div className="relative p-3 bg-gradient-to-br from-blue-600 via-indigo-600 to-blue-700 rounded-2xl shadow-lg shadow-blue-500/30 group-hover:shadow-xl transition-shadow">
-                  <div className="absolute inset-0 bg-white/10 rounded-2xl blur-xl"></div>
-                  <Users className="w-5 h-5 text-white relative z-10" />
-                </div>
-                <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-gray-900 tracking-tight">
-                  Customers
-                </h1>
-              </div>
-              <p className="text-sm text-gray-400 font-medium ml-[46px]">
-                Manage companies, admins &amp; collaborators
-              </p>
-            </div>
+    if (Number.isNaN(date.getTime())) return "-";
 
-            <button
-              onClick={() => setShowCreateModal(true)}
-              className="
-    w-full sm:w-auto inline-flex items-center justify-center gap-2
-    px-6 py-3 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700
-    hover:from-blue-700 hover:to-blue-800
-    text-white font-semibold text-sm rounded-xl
-    shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40
-    active:scale-[0.97] transition-all duration-200 hover:scale-105
-  "
-            >
-              <Plus className="w-4 h-4" />
-              Create Customer
-            </button>
+    return {
+      date: date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
+
+      time: date.toLocaleTimeString("en-US", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    };
+  };
+
+  // ================= LOADING =================
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6">
+        <div className="flex flex-col items-center">
+          <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-600 shadow-2xl">
+            <Building2 className="h-12 w-12 text-white" />
           </div>
 
-          {/* Stats */}
-          {customers.length > 0 && (
-            <div className="flex flex-wrap gap-3 ml-0 sm:ml-[46px]">
-              <div className="inline-flex items-center gap-2 px-4 py-2 bg-white rounded-xl text-sm border border-indigo-100 shadow-sm hover:shadow-md transition-all hover:scale-105">
-                <Building2 className="w-3.5 h-3.5 text-indigo-500" />
-                <span className="text-indigo-600 font-bold">
-                  {customers.length}
-                </span>
-                <span className="text-indigo-400 font-medium">companies</span>
+          <div className="mt-6 flex items-center gap-2">
+            <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+
+            <span className="text-sm font-medium text-slate-600">
+              Loading companies...
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 px-4 py-5 sm:px-6 lg:px-8 xl:px-10">
+      <div className="mx-auto flex w-full max-w-[1700px] flex-col gap-6">
+        {/* ================= HERO ================= */}
+        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+          {/* Accent */}
+          <div className="h-1 w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600" />
+
+          <div className="p-6 md:p-8">
+            <div className="flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
+              {/* Left */}
+              <div className="flex items-start gap-5">
+                <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 shadow-xl shadow-indigo-500/20">
+                  <Building2 className="h-10 w-10 text-white" />
+                </div>
+
+                <div>
+                  {/* <div className="inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                    Enterprise Workspace
+                  </div> */}
+
+                  <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">
+                    Companies
+                  </h1>
+
+                  <p className="mt-2 text-sm text-slate-500">
+                    Manage organizations, customer profiles, and enterprise
+                    accounts
+                  </p>
+                </div>
               </div>
-              <div className="inline-flex items-center gap-2 px-4 py-2 bg-white rounded-xl text-sm border border-emerald-100 shadow-sm hover:shadow-md transition-all hover:scale-105">
-                <UserCheck className="w-3.5 h-3.5 text-emerald-500" />
-                <span className="text-emerald-600 font-bold">
-                  {customers.reduce((a, c) => a + c.users.length, 0)}
-                </span>
-                <span className="text-emerald-400 font-medium">
-                  total users
-                </span>
+
+              {/* CTA */}
+              <div className="flex-shrink-0">
+                <button
+                  onClick={() => setShowCreateModal(true)}
+                  className="
+                    inline-flex
+                    items-center
+                    justify-center
+                    gap-2
+                    rounded-2xl
+                    bg-gradient-to-r
+                    from-blue-600
+                    via-indigo-600
+                    to-violet-600
+                    px-6
+                    py-3.5
+                    text-sm
+                    font-semibold
+                    text-white
+                    shadow-xl
+                    shadow-indigo-500/20
+                    transition-all
+                    hover:-translate-y-0.5
+                    hover:shadow-2xl
+                  "
+                >
+                  <Plus className="h-5 w-5" />
+                  New Company
+                </button>
               </div>
             </div>
-          )}
+
+            {/* Stats */}
+            
+          </div>
         </div>
 
-        {/* ── EMPTY STATE ── */}
-        {customers.length === 0 ? (
-          <div className="bg-gray-50 rounded-2xl border-2 border-dashed border-gray-200 p-10 sm:p-16 text-center">
-            <div className="max-w-sm mx-auto space-y-5">
-              <div className="w-20 h-20 mx-auto bg-indigo-50 rounded-2xl flex items-center justify-center border border-indigo-100">
-                <ClipboardList className="w-10 h-10 text-indigo-400" />
+        {/* ================= TOOLBAR ================= */}
+        <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+            {/* Left */}
+            <div className="flex items-center gap-4">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+                <ClipboardList className="h-6 w-6" />
               </div>
+
               <div>
-                <h3 className="text-xl font-bold text-gray-900">
-                  No Customers Yet
-                </h3>
-                <p className="text-sm text-gray-500 mt-1.5">
-                  Create your first customer to get started.
+                <h2 className="text-xl font-bold text-slate-900">
+                  Company Directory
+                </h2>
+
+                <p className="text-sm text-slate-500">
+                  Browse and manage enterprise customers
                 </p>
               </div>
+            </div>
+
+            {/* Right */}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              {/* Search */}
+              <div className="relative min-w-[280px]">
+                <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search companies..."
+                  className="
+                    h-12
+                    w-full
+                    rounded-2xl
+                    border
+                    border-slate-200
+                    bg-white
+                    pl-11
+                    pr-4
+                    text-sm
+                    outline-none
+                    transition-all
+                    focus:border-indigo-400
+                    focus:ring-4
+                    focus:ring-indigo-100
+                  "
+                />
+              </div>
+
+              {/* Results */}
+              <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3">
+                <Building2 className="h-4 w-4 text-indigo-600" />
+
+                <span className="text-sm font-semibold text-slate-700">
+                  {filteredCompanies.length} Results
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ================= EMPTY ================= */}
+        {filteredCompanies.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-white py-24 text-center">
+            <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-slate-100">
+              <ClipboardList className="h-12 w-12 text-slate-400" />
+            </div>
+
+            <h3 className="mt-6 text-2xl font-bold text-slate-900">
+              {search ? "No Matches Found" : "No Companies Yet"}
+            </h3>
+
+            <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
+              {search
+                ? "Try adjusting your search terms."
+                : "Create your first company profile to start managing enterprise customers."}
+            </p>
+
+            {!search && (
               <button
                 onClick={() => setShowCreateModal(true)}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl shadow-md transition-all"
+                className="
+                  mt-8
+                  inline-flex
+                  items-center
+                  gap-2
+                  rounded-2xl
+                  bg-gradient-to-r
+                  from-blue-600
+                  to-indigo-600
+                  px-6
+                  py-3
+                  text-sm
+                  font-semibold
+                  text-white
+                  shadow-lg
+                  shadow-indigo-500/20
+                  transition-all
+                  hover:-translate-y-0.5
+                  hover:shadow-xl
+                "
               >
-                <Plus className="w-4 h-4" />
-                Create Your First Customer
+                <Plus className="h-5 w-5" />
+                Create First Company
               </button>
-            </div>
+            )}
           </div>
         ) : (
           <>
-            {/* ══════════════════════════ DESKTOP TABLE ══════════════════════════ */}
-            <div className="hidden lg:block rounded-2xl border border-gray-200/60 overflow-hidden shadow-lg bg-white/80 backdrop-blur-sm">
+            {/* ================= DESKTOP TABLE ================= */}
+            <div className="hidden overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:block">
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
-                    <tr className="bg-gradient-to-r from-gray-50 to-slate-50/50 border-b border-gray-200/60 backdrop-blur-sm">
-                      <th className="px-5 py-4 text-left">
-                        <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
-                          <Building2 className="w-3.5 h-3.5" />
-                          Company
-                        </span>
+                    <tr className="border-b border-slate-200 bg-slate-50">
+                      <th className="px-6 py-5 text-left text-xs font-bold uppercase tracking-wide text-slate-500">
+                        Company
                       </th>
-                      <th className="px-5 py-4 text-left">
-                        <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
-                          <Shield className="w-3.5 h-3.5" />
-                          Admin
-                        </span>
+
+                      <th className="px-6 py-5 text-left text-xs font-bold uppercase tracking-wide text-slate-500">
+                        Contact
                       </th>
-                      <th className="px-5 py-4 text-left">
-                        <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
-                          <Users className="w-3.5 h-3.5" />
-                          Collaborators
-                        </span>
+
+                      <th className="px-6 py-5 text-left text-xs font-bold uppercase tracking-wide text-slate-500">
+                        Location
                       </th>
-                      <th className="px-5 py-4 text-left">
-                        <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5" />
-                          Created
-                        </span>
+
+                      <th className="px-6 py-5 text-left text-xs font-bold uppercase tracking-wide text-slate-500">
+                        Created
                       </th>
-                      <th className="px-5 py-4 text-right">
-                        <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
-                          Actions
-                        </span>
+
+                      <th className="px-6 py-5 text-right text-xs font-bold uppercase tracking-wide text-slate-500">
+                        Actions
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {customers.map((company, index) => {
-                      const adminUser = company.users.find(
-                        (u) => u.role === "customer",
-                      );
-                      const collaborators = company.users.filter(
-                        (u) => u.role === "collaborator",
+
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredCompanies.map((company, index) => {
+                      const id = getCompanyId(company);
+
+                      const name = getCompanyName(company);
+
+                      const contactPerson = company.contact_person || "-";
+
+                      const location = company.location || "-";
+
+                      const created = formatDateTime(
+                        company.created_at || company.register_date,
                       );
 
                       return (
                         <tr
-                          key={company.company_id}
-                          className="group hover:bg-gradient-to-r hover:from-indigo-50/50 hover:to-violet-50/30 transition-all duration-300 hover:shadow-sm"
+                          key={id || index}
+                          className="
+                              group
+                              transition-all
+                              duration-200
+                              hover:bg-slate-50
+                            "
                         >
                           {/* Company */}
-                          {/* Company */}
-                          <td className="px-5 py-4">
+                          <td className="px-6 py-5">
                             <div
                               onClick={() =>
-                                navigate(`/admin/company/${company.company_id}`)
+                                id && navigate(`/admin/company/${id}`)
                               }
-                              className="flex items-center gap-3 cursor-pointer"
+                              className={`
+                                  flex
+                                  items-center
+                                  gap-4
+                                  ${id ? "cursor-pointer" : ""}
+                                `}
                             >
                               <div className="relative flex-shrink-0">
-                                <div
-                                  className={`w-10 h-10 rounded-xl bg-gradient-to-br ${getGradient(index)}
-          flex items-center justify-center text-white font-bold text-sm shadow-md
-          group-hover:shadow-lg group-hover:scale-105 transition-all duration-200`}
-                                >
-                                  {company.company_name.charAt(0).toUpperCase()}
+                                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-600 text-lg font-black text-white shadow-lg shadow-indigo-500/20">
+                                  {name.charAt(0).toUpperCase()}
                                 </div>
-                                <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 rounded-full border-2 border-white"></div>
+
+                                <div className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-white bg-emerald-400 shadow-sm" />
                               </div>
-                              <div>
-                                <h3 className="font-semibold text-gray-900 text-sm group-hover:text-indigo-600 transition-colors">
-                                  {company.company_name}
+
+                              <div className="min-w-0">
+                                <h3 className="truncate text-base font-bold text-slate-900 transition-colors group-hover:text-indigo-600">
+                                  {name}
                                 </h3>
+
+                                <div className="mt-1 flex items-center gap-2">
+                                  <Hash className="h-3 w-3 text-slate-400" />
+
+                                  <span className="text-xs font-medium text-slate-500">
+                                    {company.external_id || "No ID"}
+                                  </span>
+                                </div>
                               </div>
                             </div>
                           </td>
 
-                          {/* Admin */}
-                          {/* Admin */}
-                          <td className="px-5 py-4">
-                            {adminUser ? (
-                              <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                  <div className="w-7 h-7 rounded-lg bg-indigo-100 flex items-center justify-center flex-shrink-0">
-                                    <Shield className="w-3.5 h-3.5 text-indigo-600" />
-                                  </div>
-                                  <div className="min-w-0 flex-1">
-                                    <p className="text-sm font-medium text-gray-800 truncate">
-                                      {adminUser.name}
-                                    </p>
-                                    <div className="flex items-center gap-1.5 text-sm text-gray-500">
-                                      <Mail className="w-3.5 h-3.5 flex-shrink-0" />
-                                      <span className="break-all">
-                                        {adminUser.email}
-                                      </span>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                            ) : (
-                              <span className="text-xs text-gray-400 italic">
-                                No admin
-                              </span>
-                            )}
+                          {/* Contact */}
+                          <td className="px-6 py-5">
+                            <div>
+                              <p className="text-sm font-semibold text-slate-900">
+                                {contactPerson}
+                              </p>
+
+                              <p className="mt-1 text-xs text-slate-500">
+                                Primary Contact
+                              </p>
+                            </div>
                           </td>
 
-                          {/* Collaborators */}
-                          <td className="px-5 py-4">
-                            <div className="space-y-1.5">
-                              {collaborators.length === 0 ? (
-                                <span className="text-sm text-gray-400 italic">
-                                  No collaborators
-                                </span>
-                              ) : (
-                                collaborators.map((c) => (
-                                  <div
-                                    key={c.id}
-                                    className="flex items-center justify-between gap-2 bg-gradient-to-r from-white to-gray-50/50 hover:from-violet-50 hover:to-purple-50/30 border border-gray-200/60 px-3 py-2.5 rounded-xl transition-all duration-200 group/collab hover:shadow-md hover:scale-[1.02]"
-                                  >
-                                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                                      <div className="w-7 h-7 rounded-md bg-violet-100 flex items-center justify-center flex-shrink-0">
-                                        <span className="text-xs font-bold text-violet-600">
-                                          {c.name?.charAt(0)?.toUpperCase() ||
-                                            "?"}
-                                        </span>
-                                      </div>
-                                      <div className="min-w-0 flex-1">
-                                        <p className="text-sm font-medium text-gray-700 truncate">
-                                          {c.name}
-                                        </p>
-                                        <p className="text-xs text-gray-500 break-all">
-                                          {c.email}
-                                        </p>
-                                      </div>
-                                    </div>
-                                    <button
-                                      onClick={() =>
-                                        handleDeleteCollaborator(c.id)
-                                      }
-                                      className="opacity-0 group-hover/collab:opacity-100 p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-all flex-shrink-0"
-                                      title="Remove collaborator"
-                                    >
-                                      <X size={14} />
-                                    </button>
-                                  </div>
-                                ))
-                              )}
-                              <button
-                                onClick={() =>
-                                  handleAddCollaborator(company.company_id)
-                                }
-                                className="flex items-center gap-1.5 text-xs font-semibold text-indigo-500 hover:text-indigo-700 hover:bg-indigo-50 px-2.5 py-1.5 rounded-md transition-colors mt-1"
-                              >
-                                <UserPlus className="w-3.5 h-3.5" />
-                                Add collaborator
-                              </button>
+                          {/* Location */}
+                          <td className="px-6 py-5">
+                            <div className="flex items-center gap-2">
+                              <MapPin className="h-4 w-4 flex-shrink-0 text-slate-400" />
+
+                              <span className="truncate text-sm font-medium text-slate-700">
+                                {location}
+                              </span>
                             </div>
                           </td>
 
                           {/* Created */}
-                          <td className="px-5 py-4">
-                            <div className="flex items-center gap-2 text-sm text-gray-500">
-                              <Clock className="w-3.5 h-3.5 text-gray-400" />
-                              <div>
-                                <p className="text-xs font-medium text-gray-600">
-                                  {new Date(
-                                    company.users[0]?.created_at,
-                                  ).toLocaleDateString("en-US", {
-                                    month: "short",
-                                    day: "numeric",
-                                    year: "numeric",
-                                  })}
-                                </p>
-                                <p className="text-[10px] text-gray-400">
-                                  {new Date(
-                                    company.users[0]?.created_at,
-                                  ).toLocaleTimeString("en-US", {
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                  })}
-                                </p>
+                          <td className="px-6 py-5">
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <Calendar className="h-3.5 w-3.5 text-slate-400" />
+
+                                <span className="text-sm font-medium text-slate-700">
+                                  {created.date}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                <Clock className="h-3.5 w-3.5 text-slate-400" />
+
+                                <span className="text-xs text-slate-500">
+                                  {created.time}
+                                </span>
                               </div>
                             </div>
                           </td>
 
                           {/* Actions */}
-                          <td className="px-5 py-4">
-                            <div className="flex items-center justify-end gap-4">
-                              {/* <button
-                                onClick={() =>
-                                  navigate(
-                                    `/admin/company/${company.company_id}`,
-                                  )
-                                }
-                                className="p-2.5 text-gray-400 hover:text-blue-600 hover:bg-gradient-to-br hover:from-blue-50 hover:to-blue-100/50 rounded-xl transition-all duration-200 hover:scale-110 hover:shadow-md active:scale-95"
-                                title="View"
-                              >
-                                <Eye className="w-4 h-4" />
-                              </button> */}
+                          <td className="px-6 py-5">
+                            <div className="flex items-center justify-end gap-2">
+                              {/* View */}
                               <button
                                 onClick={() =>
-                                  setEditCompanyId(company.company_id)
+                                  id && navigate(`/admin/company/${id}`)
                                 }
-                                className="p-2.5 text-gray-400 hover:text-amber-600 hover:bg-gradient-to-br hover:from-amber-50 hover:to-amber-100/50 rounded-xl transition-all duration-200 hover:scale-110 hover:shadow-md active:scale-95"
-                                title="Edit"
+                                disabled={!id}
+                                className="
+                                    rounded-xl
+                                    p-2.5
+                                    text-slate-400
+                                    transition-all
+                                    hover:bg-blue-50
+                                    hover:text-blue-600
+                                  "
                               >
-                                <Pencil className="w-4 h-4" />
+                                <Eye className="h-4.5 w-4.5" />
                               </button>
 
-                              {/* More Options Dropdown */}
-                              <div className="relative group/menu">
-                                <button
-                                  className="p-2.5 text-gray-400 hover:text-gray-600 hover:bg-gradient-to-br hover:from-gray-50 hover:to-gray-100/50 rounded-xl transition-all duration-200 hover:scale-110 hover:shadow-md active:scale-95"
-                                  title="More options"
-                                >
-                                  <svg
-                                    className="w-4 h-4"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth={2}
-                                      d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"
-                                    />
-                                  </svg>
-                                </button>
+                              {/* Edit */}
+                              <button
+                                onClick={() => setEditCompanyId(id)}
+                                disabled={!id}
+                                className="
+                                    rounded-xl
+                                    p-2.5
+                                    text-slate-400
+                                    transition-all
+                                    hover:bg-amber-50
+                                    hover:text-amber-600
+                                  "
+                              >
+                                <Pencil className="h-4.5 w-4.5" />
+                              </button>
 
-                                {/* Dropdown Menu */}
-                                <div className="absolute right-0 mt-1 w-48 opacity-0 invisible group-hover/menu:opacity-100 group-hover/menu:visible transition-all duration-200 z-50">
-                                  <div className="bg-white rounded-xl shadow-xl border border-gray-200/60 py-1 backdrop-blur-sm">
-                                    <button
-                                      onClick={() =>
-                                        handleDelete(
-                                          company.company_id,
-                                          company.company_name,
-                                        )
-                                      }
-                                      className="w-full px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50 transition-colors flex items-center gap-2"
-                                    >
-                                      <Trash2 className="w-4 h-4" />
-                                      <span className="font-medium">
-                                        Delete Customer
-                                      </span>
-                                    </button>
-                                  </div>
-                                </div>
-                              </div>
+                              {/* Delete */}
+                              <button
+                                onClick={() => handleDelete(company, name)}
+                                disabled={!id}
+                                className="
+                                    rounded-xl
+                                    p-2.5
+                                    text-slate-400
+                                    transition-all
+                                    hover:bg-red-50
+                                    hover:text-red-600
+                                  "
+                              >
+                                <Trash2 className="h-4.5 w-4.5" />
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -700,261 +1341,240 @@ export default function CustomerList() {
               </div>
 
               {/* Footer */}
-              <div className="bg-gray-50/60 px-5 py-3 border-t border-gray-100">
-                <div className="flex items-center gap-2 text-xs text-gray-500">
-                  <Users className="w-3.5 h-3.5 text-gray-400" />
+              <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-4">
+                <div className="flex items-center gap-2 text-sm text-slate-600">
+                  <Building2 className="h-4 w-4 text-slate-400" />
                   Showing{" "}
-                  <span className="font-bold text-gray-700">
-                    {customers.length}
+                  <span className="font-bold text-slate-900">
+                    {filteredCompanies.length}
+                  </span>{" "}
+                  of{" "}
+                  <span className="font-bold text-slate-900">
+                    {companies.length}
                   </span>{" "}
                   companies
+                </div>
+
+                <div className="text-xs font-medium text-slate-500">
+                  Last updated: {new Date().toLocaleTimeString()}
                 </div>
               </div>
             </div>
 
-            {/* ══════════════════════════ MOBILE / TABLET ══════════════════════════ */}
-            <div className="lg:hidden space-y-3">
-              {customers.map((company, index) => {
-                const adminUser = company.users.find(
-                  (u) => u.role === "customer",
+            {/* ================= MOBILE ================= */}
+            <div className="space-y-4 lg:hidden">
+              {filteredCompanies.map((company, index) => {
+                const id = getCompanyId(company);
+
+                const name = getCompanyName(company);
+
+                const contactPerson = company.contact_person || "-";
+
+                const location = company.location || "-";
+
+                const created = formatDateTime(
+                  company.created_at || company.register_date,
                 );
-                const collaborators = company.users.filter(
-                  (u) => u.role === "collaborator",
-                );
-                const isExpanded = expandedMobile[company.company_id];
 
                 return (
                   <div
-                    key={company.company_id}
-                    className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden"
+                    key={id || index}
+                    className="
+                        overflow-hidden
+                        rounded-3xl
+                        border
+                        border-slate-200
+                        bg-white
+                        shadow-sm
+                      "
                   >
-                    {/* Card Header */}
-                    <div className="p-4">
-                      <div className="flex items-start gap-3">
+                    <div className="p-5">
+                      {/* Top */}
+                      <div className="flex items-start gap-4">
+                        {/* Avatar */}
                         <div className="relative flex-shrink-0">
-                          <div
-                            className={`w-11 h-11 rounded-xl bg-gradient-to-br ${getGradient(index)}
-                              flex items-center justify-center text-white font-bold text-base shadow-md`}
-                          >
-                            {company.company_name.charAt(0).toUpperCase()}
+                          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-600 text-lg font-black text-white shadow-lg shadow-indigo-500/20">
+                            {name.charAt(0).toUpperCase()}
                           </div>
-                          <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 rounded-full border-2 border-white"></div>
+
+                          <div className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-white bg-emerald-400" />
                         </div>
 
-                        <div className="flex-1 min-w-0">
-                          <h3 className="font-bold text-gray-900 text-[15px] truncate">
-                            {company.company_name}
+                        {/* Content */}
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-lg font-bold text-slate-900">
+                            {name}
                           </h3>
 
-                          {/* Admin info */}
-                          {adminUser && (
-                            <div className="mt-1.5 flex items-center gap-2">
-                              <div className="w-5 h-5 rounded-md bg-indigo-100 flex items-center justify-center flex-shrink-0">
-                                <Shield className="w-3 h-3 text-indigo-600" />
-                              </div>
-                              <div className="min-w-0">
-                                <p className="text-xs font-medium text-gray-700 truncate">
-                                  {adminUser.name}
-                                </p>
-                                <div className="flex items-center gap-1 text-[10px] text-gray-400">
-                                  <Mail className="w-2.5 h-2.5" />
-                                  <span className="truncate">
-                                    {adminUser.email}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          )}
+                          <div className="mt-1 flex items-center gap-1.5">
+                            <Hash className="h-3 w-3 text-slate-400" />
 
-                          {/* Date */}
-                          <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-gray-400">
-                            <Clock className="w-3 h-3" />
-                            {new Date(
-                              company.users[0]?.created_at,
-                            ).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}
+                            <span className="text-xs font-medium text-slate-500">
+                              {company.external_id || "No ID"}
+                            </span>
                           </div>
                         </div>
-
-                        <button
-                          onClick={() => toggleMobileExpand(company.company_id)}
-                          className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors flex-shrink-0 mt-0.5"
-                        >
-                          {isExpanded ? (
-                            <ChevronUp className="w-4 h-4" />
-                          ) : (
-                            <ChevronDown className="w-4 h-4" />
-                          )}
-                        </button>
                       </div>
 
-                      {/* Collaborator chips (always visible) */}
-                      <div className="mt-3">
-                        <div className="flex items-center gap-1.5 mb-2">
-                          <Users className="w-3 h-3 text-gray-400" />
-                          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                            Collaborators ({collaborators.length})
-                          </span>
+                      {/* Info */}
+                      <div className="mt-5 space-y-3">
+                        {/* Contact */}
+                        <div className="flex items-center gap-3">
+                          <div className="rounded-xl bg-blue-50 p-2">
+                            <Users className="h-4 w-4 text-blue-600" />
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-medium text-slate-500">
+                              Contact Person
+                            </p>
+
+                            <p className="truncate text-sm font-semibold text-slate-900">
+                              {contactPerson}
+                            </p>
+                          </div>
                         </div>
 
-                        {collaborators.length === 0 ? (
-                          <p className="text-[11px] text-gray-400 italic ml-[18px]">
-                            No collaborators yet
-                          </p>
-                        ) : (
-                          <div className="space-y-1.5">
-                            {collaborators.map((c) => (
-                              <div
-                                key={c.id}
-                                className="flex items-center justify-between bg-gray-50 border border-gray-100 px-2.5 py-2 rounded-lg"
-                              >
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <div className="w-6 h-6 rounded-md bg-violet-100 flex items-center justify-center flex-shrink-0">
-                                    <span className="text-[10px] font-bold text-violet-600">
-                                      {c.name?.charAt(0)?.toUpperCase() || "?"}
-                                    </span>
-                                  </div>
-                                  <div className="min-w-0">
-                                    <p className="text-xs font-medium text-gray-700 truncate">
-                                      {c.name}
-                                    </p>
-                                    <p className="text-[10px] text-gray-400 truncate">
-                                      {c.email}
-                                    </p>
-                                  </div>
-                                </div>
-                                <button
-                                  onClick={() => handleDeleteCollaborator(c.id)}
-                                  className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors flex-shrink-0"
-                                >
-                                  <X size={12} />
-                                </button>
-                              </div>
-                            ))}
+                        {/* Location */}
+                        <div className="flex items-center gap-3">
+                          <div className="rounded-xl bg-violet-50 p-2">
+                            <MapPin className="h-4 w-4 text-violet-600" />
                           </div>
-                        )}
 
-                        <button
-                          onClick={() =>
-                            handleAddCollaborator(company.company_id)
-                          }
-                          className="flex items-center gap-1.5 mt-2 text-[11px] font-semibold text-indigo-500 hover:text-indigo-700 px-2 py-1 rounded-md hover:bg-indigo-50 transition-colors"
-                        >
-                          <UserPlus className="w-3 h-3" />
-                          Add collaborator
-                        </button>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-medium text-slate-500">
+                              Location
+                            </p>
+
+                            <p className="truncate text-sm font-semibold text-slate-900">
+                              {location}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Created */}
+                        <div className="flex items-center gap-3">
+                          <div className="rounded-xl bg-emerald-50 p-2">
+                            <Calendar className="h-4 w-4 text-emerald-600" />
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-medium text-slate-500">
+                              Created
+                            </p>
+
+                            <p className="text-sm font-semibold text-slate-900">
+                              {created.date} • {created.time}
+                            </p>
+                          </div>
+                        </div>
                       </div>
                     </div>
 
-                    {/* Expanded Actions */}
-                    {isExpanded && (
-                      <div className="px-4 pb-4">
-                        <div className="h-px bg-gray-100 mb-3"></div>
-                        <div className="grid grid-cols-3 gap-2">
-                          <button
-                            onClick={() =>
-                              navigate(`/admin/company/${company.company_id}`)
-                            }
-                            className="flex items-center justify-center gap-1.5 px-3 py-2.5
-                              text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100
-                              border border-blue-100 rounded-xl active:scale-[0.97] transition-all"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            View
-                          </button>
-                          <button
-                            onClick={() => setEditCompanyId(company.company_id)}
-                            className="flex items-center justify-center gap-1.5 px-3 py-2.5
-                              text-xs font-semibold text-amber-600 bg-amber-50 hover:bg-amber-100
-                              border border-amber-100 rounded-xl active:scale-[0.97] transition-all"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                            Edit
-                          </button>
-                          <button
-                            onClick={() =>
-                              handleDelete(
-                                company.company_id,
-                                company.company_name,
-                              )
-                            }
-                            className="flex items-center justify-center gap-1.5 px-3 py-2.5
-                              text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100
-                              border border-red-100 rounded-xl active:scale-[0.97] transition-all"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            Delete
-                          </button>
-                        </div>
-                      </div>
-                    )}
+                    {/* Footer */}
+                    <div className="grid grid-cols-3 divide-x divide-slate-100 border-t border-slate-100">
+                      {/* View */}
+                      <button
+                        onClick={() => id && navigate(`/admin/company/${id}`)}
+                        disabled={!id}
+                        className="
+                            flex
+                            items-center
+                            justify-center
+                            gap-2
+                            py-4
+                            text-sm
+                            font-semibold
+                            text-blue-600
+                            transition-all
+                            hover:bg-blue-50
+                          "
+                      >
+                        <Eye className="h-4 w-4" />
+                        View
+                      </button>
 
-                    {/* Quick action bar (collapsed) */}
-                    {!isExpanded && (
-                      <div className="flex border-t border-gray-100 divide-x divide-gray-100">
-                        <button
-                          onClick={() =>
-                            navigate(`/admin/company/${company.company_id}`)
-                          }
-                          className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-blue-500 hover:bg-blue-50 transition-colors"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          View
-                        </button>
-                        <button
-                          onClick={() => setEditCompanyId(company.company_id)}
-                          className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-amber-500 hover:bg-amber-50 transition-colors"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                          Edit
-                        </button>
-                        <button
-                          onClick={() =>
-                            handleDelete(
-                              company.company_id,
-                              company.company_name,
-                            )
-                          }
-                          className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium text-red-500 hover:bg-red-50 transition-colors"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          Delete
-                        </button>
-                      </div>
-                    )}
+                      {/* Edit */}
+                      <button
+                        onClick={() => setEditCompanyId(id)}
+                        disabled={!id}
+                        className="
+                            flex
+                            items-center
+                            justify-center
+                            gap-2
+                            py-4
+                            text-sm
+                            font-semibold
+                            text-amber-600
+                            transition-all
+                            hover:bg-amber-50
+                          "
+                      >
+                        <Pencil className="h-4 w-4" />
+                        Edit
+                      </button>
+
+                      {/* Delete */}
+                      <button
+                        onClick={() => handleDelete(company, name)}
+                        disabled={!id}
+                        className="
+                            flex
+                            items-center
+                            justify-center
+                            gap-2
+                            py-4
+                            text-sm
+                            font-semibold
+                            text-red-600
+                            transition-all
+                            hover:bg-red-50
+                          "
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 );
               })}
-
-              {/* Mobile footer */}
-              <div className="flex items-center justify-center gap-2 py-3 text-xs text-gray-400">
-                <Users className="w-3.5 h-3.5" />
-                <span>{customers.length} companies</span>
-                <span className="text-gray-300">•</span>
-                <span>
-                  {customers.reduce((a, c) => a + c.users.length, 0)} users
-                </span>
-              </div>
             </div>
+
+            {/* Footer */}
+            {filteredCompanies.length > 0 && (
+              <div className="flex justify-center pt-2">
+                <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3 shadow-sm">
+                  <Sparkles className="h-4 w-4 text-indigo-500" />
+
+                  <span className="text-sm text-slate-500">
+                    Showing{" "}
+                    <span className="font-semibold text-indigo-600">
+                      {filteredCompanies.length}
+                    </span>{" "}
+                    companies
+                  </span>
+                </div>
+              </div>
+            )}
           </>
         )}
+
+        {/* ================= MODALS ================= */}
+
+        <CreateCustomerModal
+          open={showCreateModal}
+          onClose={() => setShowCreateModal(false)}
+          onSuccess={loadCompanies}
+        />
+
+        <EditCustomerModal
+          open={!!editCompanyId}
+          companyId={editCompanyId}
+          onClose={() => setEditCompanyId(null)}
+          onSuccess={loadCompanies}
+        />
       </div>
-
-      <CreateCustomerModal
-        open={showCreateModal}
-        onClose={() => setShowCreateModal(false)}
-        onSuccess={loadCustomers}
-      />
-
-      <EditCustomerModal
-        open={!!editCompanyId}
-        companyId={editCompanyId}
-        onClose={() => setEditCompanyId(null)}
-        onSuccess={loadCustomers}
-      />
     </div>
   );
 }

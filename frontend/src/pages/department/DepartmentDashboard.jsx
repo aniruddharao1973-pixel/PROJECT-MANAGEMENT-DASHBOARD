@@ -100,11 +100,11 @@ export default function DepartmentDashboard() {
         // ✅ ALWAYS use /projects
         const projectsRes = await api.get("/projects");
 
-        console.log(
-          "🔍 DepartmentDashboard /projects response:",
-          projectsRes.data,
-        );
-        console.log("🔍 Logged-in user:", user);
+        // console.log(
+        //   "🔍 DepartmentDashboard /projects response:",
+        //   projectsRes.data,
+        // );
+        // console.log("🔍 Logged-in user:", user);
 
         setStats({
           projects: Array.isArray(projectsRes.data)

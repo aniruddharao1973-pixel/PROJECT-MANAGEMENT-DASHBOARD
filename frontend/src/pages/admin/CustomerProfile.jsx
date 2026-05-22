@@ -1,6 +1,6 @@
 // // src/pages/admin/CustomerProfile.jsx
 // import React, { useEffect, useState } from "react";
-// import { useParams, Link, useNavigate } from "react-router-dom";
+// import { useParams, useNavigate } from "react-router-dom";
 // import { useAdminApi } from "../../api/adminApi";
 // import { useProjectsApi } from "../../api/projectsApi";
 // import { useAuth } from "../../hooks/useAuth";
@@ -13,55 +13,37 @@
 
 // import {
 //   Building2,
-//   User,
-//   Mail,
-//   Phone,
-//   MapPin,
 //   Calendar,
-//   Clock,
 //   Folder,
 //   FolderOpen,
-//   Briefcase,
 //   MoreVertical,
-//   Eye,
-//   ArrowRight,
 //   ArrowLeft,
 //   Trash2,
 //   Plus,
 //   Search,
 //   CheckCircle,
 //   XCircle,
-//   AlertCircle,
 //   Loader2,
 //   LayoutGrid,
-//   ExternalLink,
-//   Sparkles,
-//   Shield,
-//   Hash,
 //   ChevronRight,
-//   FileText,
-//   Activity,
-//   TrendingUp,
 //   Users,
-//   Star,
 //   Pencil,
+//   Activity,
 // } from "lucide-react";
 
 // export default function CustomerProfile() {
 //   const { companyId } = useParams();
-//   const { getCustomer, deleteProject, unassignDepartmentFromProject } =
-//     useAdminApi();
-
+//   const { getCustomer, deleteProject } = useAdminApi();
 //   const { renameProject } = useProjectsApi();
 
 //   const [createOpen, setCreateOpen] = useState(false);
 //   const [selectedProject, setSelectedProject] = useState(null);
 //   const [manageDeptOpen, setManageDeptOpen] = useState(false);
 //   const [openMenuProjectId, setOpenMenuProjectId] = useState(null);
+//   const [projectSearchTerm, setProjectSearchTerm] = useState("");
 
 //   const [data, setData] = useState({
 //     company: null,
-//     admin: null,
 //     projects: [],
 //   });
 
@@ -71,9 +53,7 @@
 //   const { isAdminLike } = useAuth();
 //   const { setBreadcrumb } = useBreadcrumb();
 
-//   // -------------------------------
 //   // FETCH COMPANY PROFILE
-//   // -------------------------------
 //   useEffect(() => {
 //     let cancelled = false;
 
@@ -88,7 +68,6 @@
 //         if (cancelled) return;
 
 //         const companyData = res.data || {};
-//         const adminUser = (companyData.users && companyData.users[0]) || null;
 
 //         setBreadcrumb([
 //           { label: "Customers", to: "/admin/customers" },
@@ -97,7 +76,6 @@
 
 //         setData({
 //           company: companyData.company || null,
-//           admin: adminUser,
 //           projects: companyData.projects || [],
 //         });
 //       } catch (err) {
@@ -113,7 +91,7 @@
 //     return () => {
 //       cancelled = true;
 //     };
-//   }, [companyId, isAdminLike, navigate, setBreadcrumb]);
+//   }, [companyId, isAdminLike, navigate, setBreadcrumb, getCustomer]);
 
 //   useEffect(() => {
 //     const close = () => setOpenMenuProjectId(null);
@@ -121,9 +99,7 @@
 //     return () => window.removeEventListener("click", close);
 //   }, []);
 
-//   //------------------------------------------
 //   // DELETE PROJECT HANDLER
-//   //------------------------------------------
 //   const handleDeleteProject = async (projectId, name) => {
 //     const confirm = await Swal.fire({
 //       title: `Delete project "${name}"?`,
@@ -133,6 +109,12 @@
 //       confirmButtonColor: "#dc2626",
 //       cancelButtonColor: "#6b7280",
 //       confirmButtonText: "Yes, delete",
+//       customClass: {
+//         popup: "rounded-2xl shadow-2xl",
+//         title: "text-lg font-bold text-gray-900",
+//         confirmButton: "rounded-xl px-6 py-2.5 font-semibold",
+//         cancelButton: "rounded-xl px-6 py-2.5 font-semibold",
+//       },
 //     });
 
 //     if (!confirm.isConfirmed) return;
@@ -145,84 +127,99 @@
 //         projects: prev.projects.filter((p) => p.id !== projectId),
 //       }));
 
-//       Swal.fire("Deleted!", "Project removed successfully.", "success");
+//       Swal.fire({
+//         title: "Deleted!",
+//         text: "Project removed successfully.",
+//         icon: "success",
+//         customClass: {
+//           popup: "rounded-2xl shadow-2xl",
+//           confirmButton: "rounded-xl px-6 py-2.5 font-semibold",
+//         },
+//       });
 //     } catch (err) {
-//       Swal.fire("Error", "Failed to delete project.", "error");
+//       Swal.fire({
+//         title: "Error",
+//         text: "Failed to delete project.",
+//         icon: "error",
+//         customClass: {
+//           popup: "rounded-2xl shadow-2xl",
+//           confirmButton: "rounded-xl px-6 py-2.5 font-semibold",
+//         },
+//       });
 //     }
 //   };
 
 //   const handleRenameProject = async (projectId, currentName) => {
-//     // Inject custom styles once
 //     if (!document.getElementById("swal-rename-styles")) {
 //       const style = document.createElement("style");
 //       style.id = "swal-rename-styles";
 //       style.innerHTML = `
 //       .swal-rename-popup {
-//         border-radius: 16px !important;
+//         border-radius: 20px !important;
 //         padding: 32px 28px 28px !important;
-//         box-shadow: 0 24px 64px rgba(0,0,0,0.12), 0 4px 16px rgba(0,0,0,0.08) !important;
-//         font-family: 'Inter', system-ui, sans-serif !important;
+//         box-shadow: 0 24px 64px rgba(0,0,0,0.12), 0 8px 24px rgba(0,0,0,0.08) !important;
+//         font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
 //         border: 1px solid rgba(0,0,0,0.06) !important;
 //       }
 //       .swal-rename-title {
-//         font-size: 18px !important;
-//         font-weight: 600 !important;
+//         font-size: 20px !important;
+//         font-weight: 700 !important;
 //         color: #0f172a !important;
-//         letter-spacing: -0.3px !important;
-//         margin-bottom: 4px !important;
+//         letter-spacing: -0.4px !important;
+//         margin-bottom: 8px !important;
 //       }
 //       .swal-rename-input {
-//         border: 1.5px solid #e2e8f0 !important;
-//         border-radius: 10px !important;
-//         font-size: 14px !important;
+//         border: 2px solid #e2e8f0 !important;
+//         border-radius: 12px !important;
+//         font-size: 15px !important;
 //         color: #1e293b !important;
-//         padding: 11px 14px !important;
+//         padding: 12px 16px !important;
 //         margin-top: 16px !important;
-//         transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+//         transition: all 0.2s ease !important;
 //         box-shadow: none !important;
 //         outline: none !important;
+//         font-weight: 500 !important;
 //       }
 //       .swal-rename-input:focus {
-//         border-color: #6366f1 !important;
-//         box-shadow: 0 0 0 3px rgba(99,102,241,0.12) !important;
+//         border-color: #3b82f6 !important;
+//         box-shadow: 0 0 0 4px rgba(59,130,246,0.15) !important;
 //       }
 //       .swal-rename-validation {
-//         font-size: 12.5px !important;
+//         font-size: 13px !important;
 //         color: #ef4444 !important;
-//         margin-top: 6px !important;
+//         margin-top: 8px !important;
 //         text-align: left !important;
+//         font-weight: 500 !important;
 //       }
 //       .swal-rename-actions {
-//         gap: 10px !important;
-//         margin-top: 24px !important;
+//         gap: 12px !important;
+//         margin-top: 28px !important;
 //       }
 //       .swal-rename-confirm {
-//         background: #6366f1 !important;
-//         border-radius: 9px !important;
-//         font-size: 14px !important;
-//         font-weight: 500 !important;
-//         padding: 10px 22px !important;
-//         box-shadow: none !important;
-//         transition: background 0.15s ease, transform 0.1s ease !important;
+//         background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%) !important;
+//         border-radius: 12px !important;
+//         font-size: 15px !important;
+//         font-weight: 600 !important;
+//         padding: 12px 28px !important;
+//         box-shadow: 0 4px 12px rgba(59,130,246,0.3) !important;
+//         transition: all 0.2s ease !important;
 //         border: none !important;
 //       }
 //       .swal-rename-confirm:hover {
-//         background: #4f46e5 !important;
+//         background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
 //         transform: translateY(-1px) !important;
-//       }
-//       .swal-rename-confirm:active {
-//         transform: translateY(0) !important;
+//         box-shadow: 0 6px 16px rgba(59,130,246,0.4) !important;
 //       }
 //       .swal-rename-cancel {
-//         background: transparent !important;
-//         border: 1.5px solid #e2e8f0 !important;
-//         border-radius: 9px !important;
-//         font-size: 14px !important;
-//         font-weight: 500 !important;
+//         background: white !important;
+//         border: 2px solid #e2e8f0 !important;
+//         border-radius: 12px !important;
+//         font-size: 15px !important;
+//         font-weight: 600 !important;
 //         color: #64748b !important;
-//         padding: 10px 22px !important;
+//         padding: 12px 28px !important;
 //         box-shadow: none !important;
-//         transition: border-color 0.15s ease, color 0.15s ease !important;
+//         transition: all 0.2s ease !important;
 //       }
 //       .swal-rename-cancel:hover {
 //         border-color: #cbd5e1 !important;
@@ -273,255 +270,373 @@
 //       toast.error(err?.response?.data?.message || "Failed to rename project");
 //     }
 //   };
-//   // -------------------------------
+
 //   // LOADING UI
-//   // -------------------------------
 //   if (loading) {
 //     return (
-//       <div className="w-full min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-purple-50/40 flex items-center justify-center p-3 sm:p-6">
-//         <div className="text-center space-y-4 sm:space-y-6">
+//       <div className="w-full min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20 flex items-center justify-center p-4">
+//         <div className="text-center space-y-6">
 //           <div className="relative inline-flex items-center justify-center">
-//             <div className="absolute w-20 h-20 sm:w-28 sm:h-28 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 opacity-20 animate-ping"></div>
-//             <div className="absolute w-16 h-16 sm:w-24 sm:h-24 rounded-full border-4 border-indigo-200 animate-pulse"></div>
-//             <div className="relative w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-indigo-500 via-purple-500 to-violet-600 flex items-center justify-center shadow-xl shadow-indigo-500/30">
-//               <Building2 className="w-6 h-6 sm:w-10 sm:h-10 text-white animate-pulse" />
+//             {/* Outer glow */}
+//             <div className="absolute w-32 h-32 rounded-full bg-gradient-to-r from-blue-400/20 to-indigo-400/20 animate-ping" />
+
+//             {/* Spinning gradient border */}
+//             <div className="absolute w-28 h-28 rounded-full">
+//               <div
+//                 className="absolute inset-0 rounded-full bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500 animate-spin"
+//                 style={{
+//                   WebkitMaskImage:
+//                     "radial-gradient(transparent 40%, black 41%)",
+//                   maskImage: "radial-gradient(transparent 40%, black 41%)",
+//                 }}
+//               />
 //             </div>
-//             <div className="absolute w-20 h-20 sm:w-28 sm:h-28 rounded-full border-4 border-transparent border-t-indigo-500 border-r-purple-500 animate-spin"></div>
+
+//             {/* Center icon */}
+//             <div className="relative w-20 h-20 rounded-full bg-white shadow-2xl shadow-indigo-500/30 flex items-center justify-center">
+//               <div className="absolute inset-0 rounded-full bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-600 opacity-95" />
+//               <Building2
+//                 className="w-10 h-10 text-white relative z-10 animate-pulse"
+//                 strokeWidth={2.5}
+//               />
+//             </div>
 //           </div>
 
-//           <div className="space-y-1 sm:space-y-2">
-//             <h2 className="text-lg sm:text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-//               Loading Company Profile
+//           <div className="space-y-3">
+//             <h2 className="text-2xl font-black bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 bg-clip-text text-transparent">
+//               Loading Profile
 //             </h2>
-//             <p className="text-xs sm:text-base text-gray-500">
-//               Fetching company details and projects...
+//             <p className="text-sm text-gray-500 font-medium max-w-xs mx-auto">
+//               Fetching customer and project details...
 //             </p>
 //           </div>
 
-//           <div className="flex justify-center items-center gap-1">
-//             {[0, 1, 2].map((i) => (
-//               <div
-//                 key={i}
-//                 className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 animate-bounce"
-//                 style={{ animationDelay: `${i * 150}ms` }}
-//               />
-//             ))}
+//           {/* Loading dots */}
+//           <div className="flex items-center justify-center gap-2">
+//             <div
+//               className="w-2 h-2 rounded-full bg-blue-500 animate-bounce"
+//               style={{ animationDelay: "0ms" }}
+//             />
+//             <div
+//               className="w-2 h-2 rounded-full bg-indigo-500 animate-bounce"
+//               style={{ animationDelay: "150ms" }}
+//             />
+//             <div
+//               className="w-2 h-2 rounded-full bg-violet-500 animate-bounce"
+//               style={{ animationDelay: "300ms" }}
+//             />
 //           </div>
 //         </div>
 //       </div>
 //     );
 //   }
 
-//   // -------------------------------
 //   // NOT FOUND UI
-//   // -------------------------------
 //   if (!data.company) {
 //     return (
-//       <div className="w-full min-h-screen bg-gradient-to-br from-rose-50 via-red-50/50 to-orange-50/30 flex items-center justify-center p-4 sm:p-6">
-//         <div className="bg-white/80 backdrop-blur-xl rounded-xl sm:rounded-3xl shadow-2xl border border-rose-100 p-6 sm:p-12 text-center max-w-md w-full">
-//           <div className="w-16 h-16 sm:w-24 sm:h-24 mx-auto mb-4 sm:mb-6 rounded-xl sm:rounded-3xl bg-gradient-to-br from-rose-100 to-red-100 flex items-center justify-center">
-//             <XCircle className="w-8 h-8 sm:w-12 sm:h-12 text-rose-500" />
+//       <div className="w-full min-h-screen bg-gradient-to-br from-slate-50 to-gray-100 flex items-center justify-center p-6">
+//         <div className="bg-white rounded-3xl border border-gray-200 shadow-2xl p-12 text-center max-w-md w-full">
+//           <div className="relative inline-flex mb-6">
+//             <div className="absolute inset-0 bg-red-100 rounded-3xl blur-2xl opacity-60" />
+//             <div className="relative w-20 h-20 mx-auto bg-gradient-to-br from-red-50 to-rose-100 rounded-3xl flex items-center justify-center border border-red-100 shadow-xl">
+//               <XCircle className="w-10 h-10 text-red-500" strokeWidth={2} />
+//             </div>
 //           </div>
 
-//           <h2 className="text-lg sm:text-2xl font-bold text-gray-900 mb-2">
+//           <h2 className="text-2xl font-black text-gray-900 mb-2">
 //             Company Not Found
 //           </h2>
-//           <p className="text-xs sm:text-base text-gray-500 mb-6 sm:mb-8">
-//             The company you're looking for doesn't exist or has been removed.
+//           <p className="text-sm text-gray-500 mb-8 font-medium">
+//             This company doesn't exist or has been removed from the system.
 //           </p>
 
 //           <button
 //             onClick={() => navigate("/admin/customers")}
-//             className="inline-flex items-center gap-2 px-4 sm:px-8 py-2.5 sm:py-4 bg-gradient-to-r from-rose-500 to-red-500 hover:from-rose-600 hover:to-red-600 text-white font-semibold text-sm sm:text-base rounded-lg sm:rounded-2xl shadow-lg shadow-rose-500/30 hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-300"
+//             className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-sm font-bold rounded-xl shadow-lg shadow-blue-500/30 transition-all hover:scale-105"
 //           >
-//             <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
-//             <span>Go Back</span>
+//             <ArrowLeft className="w-4 h-4" />
+//             Back to Customers
 //           </button>
 //         </div>
 //       </div>
 //     );
 //   }
 
-//   const { company, admin, projects } = data;
+//   const { company, projects } = data;
+//   const filteredProjects = projects.filter((p) =>
+//     p.name.toLowerCase().includes(projectSearchTerm.toLowerCase()),
+//   );
+
 //   return (
-//     <div className="w-full min-h-screen bg-gradient-to-br from-slate-100 via-indigo-50/20 to-purple-50/30 p-3 sm:p-4 md:p-6 lg:p-8 xl:p-10">
-//       <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6 lg:space-y-8">
-//         {/* ==================== HERO SECTION ==================== */}
-//         <header className="mb-6 sm:mb-8 lg:mb-10">
-//           <div className="relative bg-white/80 backdrop-blur-xl rounded-xl sm:rounded-2xl lg:rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
-//             <div className="absolute inset-y-0 left-0 w-1 sm:w-1.5 lg:w-2 bg-gradient-to-b from-indigo-500 via-purple-500 to-violet-600"></div>
-//             <div className="absolute top-0 right-0 w-40 h-40 sm:w-56 sm:h-56 lg:w-64 lg:h-64 bg-gradient-to-br from-indigo-100/50 to-purple-100/50 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
+//     <div className="w-full min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/20">
+//       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+//         {/* HERO CARD */}
+//         <div className="bg-white rounded-3xl border border-gray-200/60 shadow-xl shadow-gray-900/5 overflow-hidden">
+//           {/* Top accent gradient */}
+//           <div className="h-1.5 w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600" />
 
-//             <div className="relative p-4 sm:p-6 md:p-8 lg:p-10">
-//               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 sm:gap-6 lg:gap-8">
-//                 {/* Company Info Section */}
-//                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 lg:gap-6">
-//                   {/* Company Avatar */}
-//                   <div className="relative flex-shrink-0">
-//                     <div className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 xl:w-28 xl:h-28 rounded-xl sm:rounded-2xl lg:rounded-3xl bg-gradient-to-br from-indigo-500 via-purple-500 to-violet-600 flex items-center justify-center text-white font-bold text-2xl sm:text-3xl lg:text-4xl xl:text-5xl shadow-lg sm:shadow-xl shadow-indigo-500/30">
-//                       {company.name.charAt(0).toUpperCase()}
-//                     </div>
-//                     <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 p-1 sm:p-1.5 lg:p-2 bg-white rounded-lg sm:rounded-xl shadow-lg">
-//                       <CheckCircle className="w-3 h-3 sm:w-4 sm:h-4 lg:w-5 lg:h-5 text-emerald-500" />
-//                     </div>
+//           <div className="p-6 sm:p-8 lg:p-10">
+//             <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6 lg:gap-8">
+//               {/* Left: Avatar + Info */}
+//               <div className="flex flex-col sm:flex-row items-start gap-5">
+//                 {/* Avatar */}
+//                 <div className="relative flex-shrink-0">
+//                   <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-2xl blur-xl opacity-30" />
+//                   <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 flex items-center justify-center shadow-xl shadow-blue-500/30">
+//                     <span className="text-white font-black text-3xl sm:text-4xl">
+//                       {(company.name || "U").charAt(0).toUpperCase()}
+//                     </span>
 //                   </div>
-
-//                   {/* Company Details */}
-//                   <div className="space-y-2 sm:space-y-3 lg:space-y-4">
-//                     <div>
-//                       <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900 mb-0.5 sm:mb-1 break-words">
-//                         {company.name}
-//                       </h1>
-//                       <div className="flex items-center gap-1.5 sm:gap-2 text-gray-500">
-//                         <Building2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-//                         <span className="text-xs sm:text-sm lg:text-base">
-//                           Customer Organization
-//                         </span>
-//                       </div>
-//                     </div>
-
-//                     {/* Admin Info Card */}
-//                     {admin && (
-//                       <div className="inline-flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-3 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg sm:rounded-xl lg:rounded-2xl border border-indigo-100">
-//                         <div className="p-1.5 sm:p-2 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-md sm:rounded-lg lg:rounded-xl flex-shrink-0">
-//                           <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4 lg:w-5 lg:h-5 text-white" />
-//                         </div>
-//                         <div className="min-w-0">
-//                           <div className="flex items-center gap-1.5 sm:gap-2">
-//                             <Mail className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-indigo-500 flex-shrink-0" />
-//                             <span className="text-xs sm:text-sm lg:text-base font-medium text-gray-800 truncate">
-//                               {admin.email}
-//                             </span>
-//                           </div>
-//                           <div className="flex items-center gap-1 sm:gap-1.5 mt-0.5">
-//                             <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-500 flex-shrink-0" />
-//                             <span className="text-[10px] sm:text-xs text-gray-500">
-//                               Administrator
-//                             </span>
-//                           </div>
-//                         </div>
-//                       </div>
-//                     )}
+//                   <div className="absolute -bottom-2 -right-2 w-7 h-7 bg-white rounded-full flex items-center justify-center border-2 border-gray-100 shadow-lg">
+//                     <CheckCircle
+//                       className="w-4.5 h-4.5 text-emerald-500"
+//                       strokeWidth={2.5}
+//                     />
 //                   </div>
 //                 </div>
 
-//                 {/* Action Buttons */}
-//                 <div className="flex flex-col xs:flex-row items-stretch xs:items-center gap-2 sm:gap-3 mt-2 sm:mt-0">
-//                   <button
-//                     onClick={() => setCreateOpen(true)}
-//                     className="group inline-flex items-center justify-center gap-2 sm:gap-2.5 px-4 sm:px-5 lg:px-6 py-2.5 sm:py-3 lg:py-3.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-violet-500 hover:from-indigo-600 hover:via-purple-600 hover:to-violet-600 text-white font-semibold text-xs sm:text-sm lg:text-base rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg shadow-indigo-500/30 hover:shadow-xl hover:shadow-indigo-500/40 transform hover:-translate-y-0.5 transition-all duration-300"
-//                   >
-//                     <div className="p-0.5 sm:p-1 bg-white/20 rounded-md sm:rounded-lg group-hover:bg-white/30 transition-colors">
-//                       <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 lg:w-5 lg:h-5" />
+//                 {/* Info */}
+//                 <div className="min-w-0 space-y-3">
+//                   <div>
+//                     <h1 className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight leading-tight">
+//                       {company.name}
+//                     </h1>
+//                     <div className="flex items-center gap-2 mt-2 text-sm text-gray-500">
+//                       <div className="p-1 bg-blue-50 rounded-lg">
+//                         <Building2 className="w-3.5 h-3.5 text-blue-600" />
+//                       </div>
+//                       <span className="font-semibold">
+//                         Customer Organization
+//                       </span>
 //                     </div>
-//                     <span>Create Project</span>
-//                     <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 opacity-70 hidden sm:block" />
-//                   </button>
+//                   </div>
 //                 </div>
 //               </div>
 
-//               {/* Stats Row */}
-//               <div className="mt-4 sm:mt-6 lg:mt-8 pt-4 sm:pt-6 lg:pt-8 border-t border-gray-100">
-//                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
-//                   <div className="flex items-center gap-2 sm:gap-3">
-//                     <div className="p-2 sm:p-2.5 lg:p-3 bg-indigo-100 rounded-lg sm:rounded-xl flex-shrink-0">
-//                       <Folder className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 text-indigo-600" />
-//                     </div>
-//                     <div>
-//                       <p className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">
+//               {/* Right: Create Button */}
+//               <div className="flex-shrink-0">
+//                 <button
+//                   onClick={() => setCreateOpen(true)}
+//                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 hover:from-blue-700 hover:via-indigo-700 hover:to-violet-700 text-white text-base font-bold rounded-xl shadow-lg shadow-indigo-500/30 hover:shadow-xl hover:shadow-indigo-500/40 active:scale-[0.98] transition-all duration-200"
+//                 >
+//                   <Plus className="w-5 h-5" strokeWidth={2.5} />
+//                   Create Project
+//                 </button>
+//               </div>
+//             </div>
+
+//             {/* Stats Row */}
+//             <div className="mt-8 pt-6 border-t border-gray-100">
+//               <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
+//                 {/* Total Projects */}
+//                 <div className="group relative bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-5 border border-blue-100 hover:border-blue-200 transition-all">
+//                   <div className="absolute inset-0 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
+//                   <div className="relative flex items-start justify-between">
+//                     <div className="space-y-1">
+//                       <p className="text-xs font-bold text-blue-600 uppercase tracking-wider">
+//                         Total Projects
+//                       </p>
+//                       <p className="text-3xl font-black text-gray-900">
 //                         {projects.length}
 //                       </p>
-//                       <p className="text-[10px] sm:text-xs lg:text-sm text-gray-500">
-//                         Projects
-//                       </p>
+//                     </div>
+//                     <div className="p-2.5 bg-white rounded-xl shadow-sm group-hover:scale-110 transition-transform">
+//                       <Folder className="w-5 h-5 text-blue-600" />
 //                     </div>
 //                   </div>
+//                 </div>
 
-//                   <div className="flex items-center gap-2 sm:gap-3">
-//                     <div className="p-2 sm:p-2.5 lg:p-3 bg-purple-100 rounded-lg sm:rounded-xl flex-shrink-0">
-//                       <Users className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 text-purple-600" />
+//                 {/* Active Projects */}
+//                 <div className="group relative bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl p-5 border border-emerald-100 hover:border-emerald-200 transition-all">
+//                   <div className="absolute inset-0 bg-gradient-to-br from-emerald-100 to-teal-100 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
+//                   <div className="relative flex items-start justify-between">
+//                     <div className="space-y-1">
+//                       <p className="text-xs font-bold text-emerald-600 uppercase tracking-wider">
+//                         Status
+//                       </p>
+//                       <p className="text-2xl font-black text-gray-900">
+//                         {projects.length > 0 ? "Active" : "Empty"}
+//                       </p>
 //                     </div>
-//                     <div>
-//                       <p className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">
-//                         1
+//                     <div className="p-2.5 bg-white rounded-xl shadow-sm group-hover:scale-110 transition-transform">
+//                       <Activity className="w-5 h-5 text-emerald-600" />
+//                     </div>
+//                   </div>
+//                 </div>
+
+//                 {/* Departments */}
+//                 <div className="group relative bg-gradient-to-br from-violet-50 to-purple-50 rounded-2xl p-5 border border-violet-100 hover:border-violet-200 transition-all">
+//                   <div className="absolute inset-0 bg-gradient-to-br from-violet-100 to-purple-100 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
+//                   <div className="relative flex items-start justify-between">
+//                     <div className="space-y-1">
+//                       <p className="text-xs font-bold text-violet-600 uppercase tracking-wider">
+//                         Departments
 //                       </p>
-//                       <p className="text-[10px] sm:text-xs lg:text-sm text-gray-500">
-//                         Admin
+//                       <p className="text-3xl font-black text-gray-900">
+//                         {projects.reduce(
+//                           (acc, p) => acc + (p.departments?.length || 0),
+//                           0,
+//                         )}
 //                       </p>
+//                     </div>
+//                     <div className="p-2.5 bg-white rounded-xl shadow-sm group-hover:scale-110 transition-transform">
+//                       <Users className="w-5 h-5 text-violet-600" />
+//                     </div>
+//                   </div>
+//                 </div>
+
+//                 {/* Recent Activity */}
+//                 <div className="group relative bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-5 border border-amber-100 hover:border-amber-200 transition-all">
+//                   <div className="absolute inset-0 bg-gradient-to-br from-amber-100 to-orange-100 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
+//                   <div className="relative flex items-start justify-between">
+//                     <div className="space-y-1">
+//                       <p className="text-xs font-bold text-amber-600 uppercase tracking-wider">
+//                         Recent
+//                       </p>
+//                       <p className="text-xl font-black text-gray-900">
+//                         {
+//                           projects.filter((p) => {
+//                             const created = new Date(p.created_at);
+//                             const dayAgo = new Date(
+//                               Date.now() - 24 * 60 * 60 * 1000,
+//                             );
+//                             return created > dayAgo;
+//                           }).length
+//                         }{" "}
+//                         New
+//                       </p>
+//                     </div>
+//                     <div className="p-2.5 bg-white rounded-xl shadow-sm group-hover:scale-110 transition-transform">
+//                       <Calendar className="w-5 h-5 text-amber-600" />
 //                     </div>
 //                   </div>
 //                 </div>
 //               </div>
 //             </div>
 //           </div>
-//         </header>
+//         </div>
 
-//         {/* ==================== PROJECTS SECTION ==================== */}
+//         {/* PROJECTS SECTION */}
 //         <section>
 //           {/* Section Header */}
-//           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4 sm:mb-6 lg:mb-8">
-//             <div className="flex items-center gap-2 sm:gap-3 lg:gap-4">
-//               <div className="p-2 sm:p-2.5 lg:p-3 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg shadow-indigo-500/25 flex-shrink-0">
-//                 <LayoutGrid className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 text-white" />
+//           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+//             <div className="flex items-center gap-3">
+//               <div className="relative">
+//                 <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl blur-lg opacity-30" />
+//                 <div className="relative p-3 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl shadow-lg shadow-blue-500/30">
+//                   <LayoutGrid
+//                     className="w-5 h-5 text-white"
+//                     strokeWidth={2.5}
+//                   />
+//                 </div>
 //               </div>
-//               <div className="min-w-0">
-//                 <h2 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold text-gray-900">
-//                   Projects
+//               <div>
+//                 <h2 className="text-xl font-black text-gray-900">
+//                   All Projects
 //                 </h2>
-//                 <p className="text-[11px] sm:text-xs lg:text-sm text-gray-500 mt-0.5">
-//                   Manage and view all customer projects
+//                 <p className="text-sm text-gray-500 font-medium">
+//                   Manage and organize customer projects
 //                 </p>
 //               </div>
-//               <span className="ml-1 sm:ml-2 px-2 sm:px-3 py-0.5 sm:py-1 bg-indigo-100 text-indigo-700 text-[11px] sm:text-xs lg:text-sm font-semibold rounded-full">
-//                 {projects.length}
-//               </span>
+//             </div>
+
+//             {/* Search */}
+//             <div className="w-full sm:max-w-xs">
+//               <div className="relative">
+//                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-gray-400" />
+//                 <input
+//                   type="text"
+//                   placeholder="Search projects..."
+//                   value={projectSearchTerm}
+//                   onChange={(e) => setProjectSearchTerm(e.target.value)}
+//                   className="w-full pl-11 pr-4 py-3 text-sm font-medium rounded-xl border-2 border-gray-200 bg-white focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-400 placeholder:text-gray-400 transition-all"
+//                 />
+//               </div>
 //             </div>
 //           </div>
 
 //           {/* Empty State */}
 //           {projects.length === 0 ? (
-//             <div className="bg-white/80 backdrop-blur-xl rounded-xl sm:rounded-2xl lg:rounded-3xl border border-gray-100 shadow-xl p-6 sm:p-10 lg:p-16 text-center">
-//               <div className="max-w-md mx-auto">
-//                 <div className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 mx-auto mb-4 sm:mb-6 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-2xl sm:rounded-3xl flex items-center justify-center">
-//                   <FolderOpen className="w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14 text-indigo-400" />
+//             <div className="bg-gradient-to-br from-gray-50 to-slate-50 rounded-3xl border-2 border-dashed border-gray-200 p-16 text-center">
+//               <div className="max-w-md mx-auto space-y-6">
+//                 <div className="relative inline-flex">
+//                   <div className="absolute inset-0 bg-gradient-to-br from-indigo-100 to-blue-100 rounded-3xl blur-2xl opacity-60" />
+//                   <div className="relative w-24 h-24 mx-auto bg-gradient-to-br from-indigo-50 to-blue-50 rounded-3xl flex items-center justify-center border border-indigo-100 shadow-xl">
+//                     <FolderOpen
+//                       className="w-12 h-12 text-indigo-400"
+//                       strokeWidth={2}
+//                     />
+//                   </div>
 //                 </div>
 
-//                 <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900 mb-1 sm:mb-2">
-//                   No Projects Yet
-//                 </h3>
-//                 <p className="text-xs sm:text-sm lg:text-base text-gray-500 mb-6 sm:mb-8">
-//                   Get started by creating the first project for this customer.
-//                 </p>
+//                 <div className="space-y-2">
+//                   <h3 className="text-2xl font-black text-gray-900">
+//                     No Projects Yet
+//                   </h3>
+//                   <p className="text-sm text-gray-500 font-medium max-w-xs mx-auto">
+//                     Get started by creating your first project for this customer
+//                     organization.
+//                   </p>
+//                 </div>
 
 //                 <button
 //                   onClick={() => setCreateOpen(true)}
-//                   className="inline-flex items-center gap-2 sm:gap-2.5 px-5 sm:px-6 lg:px-8 py-3 sm:py-3.5 lg:py-4 bg-gradient-to-r from-indigo-500 via-purple-500 to-violet-500 hover:from-indigo-600 hover:via-purple-600 hover:to-violet-600 text-white font-semibold text-xs sm:text-sm lg:text-base rounded-lg sm:rounded-xl lg:rounded-2xl shadow-lg shadow-indigo-500/30 hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-300"
+//                   className="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-indigo-500/30 transition-all hover:scale-105"
 //                 >
-//                   <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
-//                   <span>Create First Project</span>
+//                   <Plus className="w-5 h-5" strokeWidth={2.5} />
+//                   Create First Project
 //                 </button>
 //               </div>
 //             </div>
 //           ) : (
 //             /* Projects Grid */
-//             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 lg:gap-5 xl:gap-6">
-//               {projects.map((project, index) => (
-//                 <article
-//                   key={project.id}
-//                   role="button"
-//                   tabIndex={0}
-//                   onClick={() => {
-//                     if (!project.created_at) {
-//                       toast.info(
-//                         "Project is initializing, please wait a moment",
-//                       );
-//                       return;
-//                     }
-//                     navigate(`/projects/${project.id}/folders`);
-//                   }}
-//                   onKeyDown={(e) => {
-//                     if (e.key === "Enter" || e.key === " ") {
-//                       e.preventDefault();
+//             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+//               {filteredProjects.map((project, index) => {
+//                 const accentColors = [
+//                   {
+//                     bar: "from-blue-500 to-indigo-500",
+//                     icon: "from-blue-500 to-indigo-600",
+//                     shadow: "shadow-blue-500/30",
+//                     ring: "focus:ring-blue-300",
+//                     hover: "hover:border-blue-300",
+//                   },
+//                   {
+//                     bar: "from-violet-500 to-purple-500",
+//                     icon: "from-violet-500 to-purple-600",
+//                     shadow: "shadow-violet-500/30",
+//                     ring: "focus:ring-violet-300",
+//                     hover: "hover:border-violet-300",
+//                   },
+//                   {
+//                     bar: "from-emerald-500 to-teal-500",
+//                     icon: "from-emerald-500 to-teal-600",
+//                     shadow: "shadow-emerald-500/30",
+//                     ring: "focus:ring-emerald-300",
+//                     hover: "hover:border-emerald-300",
+//                   },
+//                   {
+//                     bar: "from-amber-500 to-orange-500",
+//                     icon: "from-amber-500 to-orange-600",
+//                     shadow: "shadow-amber-500/30",
+//                     ring: "focus:ring-amber-300",
+//                     hover: "hover:border-amber-300",
+//                   },
+//                   {
+//                     bar: "from-rose-500 to-pink-500",
+//                     icon: "from-rose-500 to-pink-600",
+//                     shadow: "shadow-rose-500/30",
+//                     ring: "focus:ring-rose-300",
+//                     hover: "hover:border-rose-300",
+//                   },
+//                 ];
+//                 const color = accentColors[index % accentColors.length];
+
+//                 return (
+//                   <article
+//                     key={project.id}
+//                     role="button"
+//                     tabIndex={0}
+//                     onClick={() => {
 //                       if (!project.created_at) {
 //                         toast.info(
 //                           "Project is initializing, please wait a moment",
@@ -529,66 +644,98 @@
 //                         return;
 //                       }
 //                       navigate(`/projects/${project.id}/folders`);
-//                     }
-//                   }}
-//                   className="group relative bg-white rounded-xl sm:rounded-2xl lg:rounded-3xl border border-gray-100 shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 overflow-hidden focus:outline-none focus:ring-2 focus:ring-indigo-300 cursor-pointer"
-//                 >
-//                   {/* <div className="absolute -top-16 -right-16 sm:-top-20 sm:-right-20 w-32 h-32 sm:w-40 sm:h-40 bg-gradient-to-br from-indigo-400/15 to-purple-400/15 rounded-full blur-3xl pointer-events-none group-hover:from-indigo-400/25 group-hover:to-purple-400/25 transition-all duration-500" /> */}
+//                     }}
+//                     onKeyDown={(e) => {
+//                       if (e.key === "Enter" || e.key === " ") {
+//                         e.preventDefault();
+//                         if (!project.created_at) {
+//                           toast.info(
+//                             "Project is initializing, please wait a moment",
+//                           );
+//                           return;
+//                         }
+//                         navigate(`/projects/${project.id}/folders`);
+//                       }
+//                     }}
+//                     className={`group relative bg-white rounded-2xl border-2 border-gray-200 shadow-lg hover:shadow-2xl ${color.hover} hover:-translate-y-1 transition-all duration-300 overflow-hidden cursor-pointer focus:outline-none ${color.ring} focus:ring-4`}
+//                     style={{
+//                       animationDelay: `${index * 60}ms`,
+//                       animation: "fadeInUp 0.5s ease-out forwards",
+//                       opacity: 0,
+//                     }}
+//                   >
+//                     {/* Top accent bar */}
+//                     <div
+//                       className={`h-1.5 w-full bg-gradient-to-r ${color.bar}`}
+//                     />
 
-//                   <div className="relative p-4 sm:p-6 lg:p-8">
-//                     <div className="flex items-start gap-3 sm:gap-4">
-//                       {/* Project Icon */}
-//                       <div className="relative flex-shrink-0">
-//                         <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 opacity-0 blur-xl group-hover:opacity-40 transition-all duration-300" />
-//                         <div className="relative w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-violet-500 flex items-center justify-center shadow-md group-hover:shadow-xl group-hover:scale-105 transition-all duration-300">
-//                           <Folder className="w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 text-white drop-shadow-sm" />
-//                         </div>
-//                       </div>
-
-//                       {/* Content - Title and Badges */}
-//                       <div className="flex-1 min-w-0">
-//                         <h3
-//                           className="text-[15px] sm:text-lg lg:text-xl font-semibold text-gray-900 tracking-tight truncate"
-//                           title={project.name}
-//                         >
-//                           {project.name}
-//                         </h3>
-//                         <p className="text-xs text-gray-500 mt-0.5">Project</p>
-
-//                         <div className="flex items-center gap-2 sm:gap-2.5 mt-2 sm:mt-2.5">
-//                           <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-gray-50 border border-gray-200 text-xs text-gray-600">
-//                             <Calendar className="w-3 h-3 sm:w-4 sm:h-4 text-indigo-600" />
-//                             <span className="font-medium">
-//                               {project.created_at
-//                                 ? new Date(
-//                                     project.created_at,
-//                                   ).toLocaleDateString("en-US", {
-//                                     month: "short",
-//                                     day: "numeric",
-//                                     year: "numeric",
-//                                   })
-//                                 : "Initializing"}
-//                             </span>
+//                     <div className="p-6">
+//                       <div className="flex items-start gap-4">
+//                         {/* Project Icon */}
+//                         <div className="relative flex-shrink-0">
+//                           <div
+//                             className={`absolute inset-0 bg-gradient-to-br ${color.icon} rounded-2xl blur-lg opacity-40`}
+//                           />
+//                           <div
+//                             className={`relative w-14 h-14 rounded-2xl bg-gradient-to-br ${color.icon} shadow-xl ${color.shadow} flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}
+//                           >
+//                             <Folder
+//                               className="w-7 h-7 text-white group-hover:hidden"
+//                               strokeWidth={2}
+//                             />
+//                             <FolderOpen
+//                               className="w-7 h-7 text-white hidden group-hover:block"
+//                               strokeWidth={2}
+//                             />
 //                           </div>
 //                         </div>
-//                       </div>
 
-//                       {/* Right Side - Manage Depts and Menu */}
-//                       <div className="flex flex-col items-end gap-2">
-//                         {/* Top Row: Manage Depts + 3 Dots */}
-//                         <div className="flex items-center gap-3">
+//                         {/* Content */}
+//                         <div className="flex-1 min-w-0">
+//                           <h3
+//                             className="text-xl font-bold text-gray-900 tracking-tight group-hover:text-blue-600 transition-colors truncate"
+//                             title={project.name}
+//                           >
+//                             {project.name}
+//                           </h3>
+//                           <p className="text-sm text-gray-500 font-medium mt-1">
+//                             Customer Project
+//                           </p>
+
+//                           <div className="mt-3 flex flex-wrap items-center gap-2">
+//                             {project.created_at ? (
+//                               <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-600 font-semibold">
+//                                 <Calendar className="w-3.5 h-3.5 text-gray-400" />
+//                                 {new Date(
+//                                   project.created_at,
+//                                 ).toLocaleDateString("en-US", {
+//                                   month: "short",
+//                                   day: "numeric",
+//                                   year: "numeric",
+//                                 })}
+//                               </div>
+//                             ) : (
+//                               <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-700 font-semibold">
+//                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
+//                                 Initializing…
+//                               </div>
+//                             )}
+//                           </div>
+//                         </div>
+
+//                         {/* Actions */}
+//                         <div className="flex items-center gap-2 flex-shrink-0">
 //                           <button
 //                             onClick={(e) => {
 //                               e.stopPropagation();
 //                               setSelectedProject(project);
 //                               setManageDeptOpen(true);
 //                             }}
-//                             className="inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-medium text-indigo-700 rounded-lg hover:bg-indigo-50 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-300 whitespace-nowrap"
+//                             className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl transition-all focus:outline-none focus:ring-4 focus:ring-blue-200"
 //                             aria-label={`Manage departments for ${project.name}`}
 //                           >
-//                             <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600" />
-//                             <span className="hidden xs:inline">Manage</span>
-//                             <span>Depts</span>
+//                             <Users className="w-4 h-4" />
+//                             <span className="hidden sm:inline">Depts</span>
 //                           </button>
 
 //                           <div className="relative">
@@ -603,53 +750,18 @@
 //                               }}
 //                               aria-haspopup="menu"
 //                               aria-expanded={openMenuProjectId === project.id}
-//                               aria-label={`Open actions for ${project.name}`}
-//                               className="p-2 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-300 transition-colors"
+//                               className="p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-all focus:outline-none focus:ring-4 focus:ring-blue-200"
 //                               type="button"
 //                             >
-//                               <MoreVertical className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+//                               <MoreVertical className="w-5 h-5" />
 //                             </button>
-
-//                             {/* {openMenuProjectId === project.id && (
-//                               <div
-//                                 onClick={(e) => e.stopPropagation()}
-//                                 role="menu"
-//                                 aria-label={`Project actions menu for ${project.name}`}
-//                                 className="absolute right-0 mt-1 sm:mt-2 bg-white rounded-lg sm:rounded-xl shadow-lg border border-gray-100 z-20 p-0.5 sm:p-1"
-//                               >
-//                                 <button
-//                                   role="menuitem"
-//                                   aria-label={`Delete project ${project.name}`}
-//                                   title="Delete Project"
-//                                   onClick={() => {
-//                                     setOpenMenuProjectId(null);
-//                                     handleDeleteProject(
-//                                       project.id,
-//                                       project.name,
-//                                     );
-//                                   }}
-//                                   className="inline-flex items-center justify-center p-1.5 sm:p-2 text-rose-600 hover:bg-rose-50 rounded-md sm:rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 transition-colors"
-//                                   type="button"
-//                                 >
-//                                   <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-//                                 </button>
-//                               </div>
-//                             )} */}
 
 //                             {openMenuProjectId === project.id && (
 //                               <div
 //                                 onClick={(e) => e.stopPropagation()}
 //                                 role="menu"
-//                                 className="
-//       absolute right-0 mt-2 z-30 min-w-[180px]
-//       rounded-2xl border border-gray-200/60
-//       bg-white/80 backdrop-blur-xl
-//       shadow-[0_10px_40px_rgba(0,0,0,0.08)]
-//       p-1.5
-//       animate-in fade-in zoom-in-95 duration-150
-//     "
+//                                 className="absolute right-0 mt-2 z-30 min-w-[180px] rounded-2xl border-2 border-gray-200 bg-white shadow-2xl p-2"
 //                               >
-//                                 {/* ✏️ RENAME */}
 //                                 <button
 //                                   onClick={() => {
 //                                     setOpenMenuProjectId(null);
@@ -658,26 +770,14 @@
 //                                       project.name,
 //                                     );
 //                                   }}
-//                                   className="
-//         group w-full flex items-center gap-3
-//         px-3.5 py-2.5 rounded-xl
-//         text-sm font-medium text-gray-700
-//         hover:bg-gradient-to-r hover:from-indigo-50 hover:to-violet-50
-//         transition-all duration-200
-//       "
+//                                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-all"
 //                                 >
-//                                   <div className="p-1.5 rounded-lg bg-indigo-100 group-hover:bg-indigo-200 transition">
-//                                     <Pencil className="w-4 h-4 text-indigo-600" />
+//                                   <div className="p-1.5 rounded-lg bg-blue-100">
+//                                     <Pencil className="w-4 h-4 text-blue-600" />
 //                                   </div>
-//                                   <span className="flex-1 text-left">
-//                                     Rename Project
-//                                   </span>
+//                                   Rename Project
 //                                 </button>
-
-//                                 {/* Divider */}
-//                                 <div className="my-1 h-px bg-gray-100" />
-
-//                                 {/* 🗑 DELETE */}
+//                                 <div className="my-1.5 h-px bg-gray-200" />
 //                                 <button
 //                                   onClick={() => {
 //                                     setOpenMenuProjectId(null);
@@ -686,52 +786,52 @@
 //                                       project.name,
 //                                     );
 //                                   }}
-//                                   className="
-//         group w-full flex items-center gap-3
-//         px-3.5 py-2.5 rounded-xl
-//         text-sm font-medium text-rose-600
-//         hover:bg-gradient-to-r hover:from-rose-50 hover:to-red-50
-//         transition-all duration-200
-//       "
+//                                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-red-600 hover:bg-red-50 transition-all"
 //                                 >
-//                                   <div className="p-1.5 rounded-lg bg-rose-100 group-hover:bg-rose-200 transition">
-//                                     <Trash2 className="w-4 h-4 text-rose-600" />
+//                                   <div className="p-1.5 rounded-lg bg-red-100">
+//                                     <Trash2 className="w-4 h-4 text-red-600" />
 //                                   </div>
-//                                   <span className="flex-1 text-left">
-//                                     Delete Project
-//                                   </span>
+//                                   Delete Project
 //                                 </button>
 //                               </div>
 //                             )}
 //                           </div>
 //                         </div>
+//                       </div>
 
-//                         {/* Bottom Row: Active Badge */}
-//                         {/* <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-emerald-50/80 text-emerald-700 text-[11px] sm:text-xs lg:text-sm font-semibold border border-emerald-200/50 backdrop-blur-sm shadow-sm">
-//                           <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 animate-pulse shadow-sm shadow-emerald-400" />
-//                           Active
-//                         </span> */}
+//                       {/* Footer */}
+//                       <div className="mt-5 pt-5 border-t border-gray-100 flex items-center justify-between">
+//                         <div className="flex items-center gap-2 text-sm text-gray-400 group-hover:text-blue-600 transition-colors font-semibold">
+//                           <FolderOpen className="w-4.5 h-4.5" />
+//                           Open Project
+//                         </div>
+//                         <ChevronRight
+//                           className="w-6 h-6 text-gray-300 group-hover:text-blue-500 group-hover:translate-x-1 transition-all duration-300"
+//                           strokeWidth={2}
+//                         />
 //                       </div>
 //                     </div>
+//                   </article>
+//                 );
+//               })}
 
-//                     <div className="mt-3 sm:mt-4 pt-3 sm:pt-3 border-t border-gradient-to-r from-indigo-100/50 via-purple-100/50 to-transparent flex items-center justify-between">
-//                       <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-gray-600 group-hover:text-indigo-600 transition-colors">
-//                         <div className="w-6 h-0.5 sm:w-8 sm:h-0.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-transparent rounded-full group-hover:w-10 sm:group-hover:w-12 group-hover:shadow-sm group-hover:shadow-indigo-300 transition-all duration-500" />
-//                         <span className="text-sm font-medium">
-//                           Open project
-//                         </span>
-//                       </div>
-//                       <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 group-hover:text-indigo-600 group-hover:translate-x-2 transition-all duration-300" />
-//                     </div>
-//                   </div>
-//                 </article>
-//               ))}
+//               {/* No Search Results */}
+//               {filteredProjects.length === 0 && projectSearchTerm && (
+//                 <div className="col-span-full bg-gray-50 rounded-2xl border-2 border-dashed border-gray-200 p-12 text-center">
+//                   <p className="text-sm text-gray-500 font-medium">
+//                     No projects match{" "}
+//                     <span className="font-bold text-gray-900">
+//                       "{projectSearchTerm}"
+//                     </span>
+//                   </p>
+//                 </div>
+//               )}
 //             </div>
 //           )}
 //         </section>
 //       </div>
 
-//       {/* ==================== MODALS ==================== */}
+//       {/* MODALS */}
 //       {selectedProject && (
 //         <ManageProjectDepartmentsModal
 //           open={manageDeptOpen}
@@ -746,7 +846,6 @@
 //               const res = await getCustomer(companyId);
 //               setData({
 //                 company: res.data.company || null,
-//                 admin: (res.data.users && res.data.users[0]) || null,
 //                 projects: res.data.projects || [],
 //               });
 //             } catch (err) {
@@ -763,16 +862,12 @@
 //         onCreated={async () => {
 //           setCreateOpen(false);
 //           setLoading(true);
-
 //           try {
 //             const res = await getCustomer(company.id);
 //             const companyData = res.data || {};
-//             const adminUser =
-//               (companyData.users && companyData.users[0]) || null;
 
 //             setData({
 //               company: companyData.company || null,
-//               admin: adminUser,
 //               projects: companyData.projects || [],
 //             });
 //           } catch (err) {
@@ -783,116 +878,130 @@
 //         }}
 //       />
 
-//       <div className="h-6 sm:h-8 lg:h-12" />
+//       <style>{`
+//         @keyframes fadeInUp {
+//           from {
+//             opacity: 0;
+//             transform: translateY(20px);
+//           }
+//           to {
+//             opacity: 1;
+//             transform: translateY(0);
+//           }
+//         }
+//       `}</style>
 //     </div>
 //   );
 // }
 
-// src/pages/admin/CustomerProfile.jsx
 import React, { useEffect, useState } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+
+import { useParams, useNavigate } from "react-router-dom";
+
 import { useAdminApi } from "../../api/adminApi";
+
 import { useProjectsApi } from "../../api/projectsApi";
+
 import { useAuth } from "../../hooks/useAuth";
+
 import CreateProjectModal from "../../components/modals/CreateProjectModal";
+
 import ManageProjectDepartmentsModal from "../../components/modals/ManageProjectDepartmentsModal";
 
 import Swal from "sweetalert2";
+
 import { toast } from "react-toastify";
+
 import { useBreadcrumb } from "../../context/BreadcrumbContext";
 
 import {
   Building2,
-  User,
-  Mail,
-  Phone,
-  MapPin,
   Calendar,
-  Clock,
   Folder,
   FolderOpen,
-  Briefcase,
   MoreVertical,
-  Eye,
-  ArrowRight,
   ArrowLeft,
   Trash2,
   Plus,
   Search,
   CheckCircle,
   XCircle,
-  AlertCircle,
   Loader2,
   LayoutGrid,
-  ExternalLink,
-  Sparkles,
-  Shield,
-  Hash,
   ChevronRight,
-  FileText,
-  Activity,
-  TrendingUp,
   Users,
-  Star,
   Pencil,
+  Activity,
+  Sparkles,
 } from "lucide-react";
 
 export default function CustomerProfile() {
   const { companyId } = useParams();
-  const { getCustomer, deleteProject, unassignDepartmentFromProject } =
-    useAdminApi();
+
+  const { getCustomer, deleteProject } = useAdminApi();
 
   const { renameProject } = useProjectsApi();
 
   const [createOpen, setCreateOpen] = useState(false);
+
   const [selectedProject, setSelectedProject] = useState(null);
+
   const [manageDeptOpen, setManageDeptOpen] = useState(false);
+
   const [openMenuProjectId, setOpenMenuProjectId] = useState(null);
+
   const [projectSearchTerm, setProjectSearchTerm] = useState("");
 
   const [data, setData] = useState({
     company: null,
-    admin: null,
     projects: [],
   });
 
   const [loading, setLoading] = useState(true);
 
   const navigate = useNavigate();
+
   const { isAdminLike } = useAuth();
+
   const { setBreadcrumb } = useBreadcrumb();
 
-  // -------------------------------
-  // FETCH COMPANY PROFILE
-  // -------------------------------
+  // ================= FETCH =================
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
       try {
         if (!isAdminLike) {
-          navigate("/projects", { replace: true });
+          navigate("/projects", {
+            replace: true,
+          });
+
           return;
         }
 
         const res = await getCustomer(companyId);
+
         if (cancelled) return;
 
         const companyData = res.data || {};
-        const adminUser = (companyData.users && companyData.users[0]) || null;
 
         setBreadcrumb([
-          { label: "Customers", to: "/admin/customers" },
-          { label: companyData.company?.name || "Customer" },
+          {
+            label: "Customers",
+            to: "/admin/customers",
+          },
+          {
+            label: companyData.company?.name || "Customer",
+          },
         ]);
 
         setData({
           company: companyData.company || null,
-          admin: adminUser,
           projects: companyData.projects || [],
         });
       } catch (err) {
         if (cancelled) return;
+
         console.error("Load company profile error", err);
       } finally {
         if (!cancelled) setLoading(false);
@@ -904,26 +1013,62 @@ export default function CustomerProfile() {
     return () => {
       cancelled = true;
     };
-  }, [companyId, isAdminLike, navigate, setBreadcrumb]);
+  }, [companyId, isAdminLike, navigate, setBreadcrumb, getCustomer]);
 
   useEffect(() => {
     const close = () => setOpenMenuProjectId(null);
+
     window.addEventListener("click", close);
+
     return () => window.removeEventListener("click", close);
   }, []);
 
-  //------------------------------------------
-  // DELETE PROJECT HANDLER
-  //------------------------------------------
+  // ================= DELETE =================
   const handleDeleteProject = async (projectId, name) => {
     const confirm = await Swal.fire({
-      title: `Delete project "${name}"?`,
-      text: "This action cannot be undone.",
+      title: "Delete Project?",
+      html: `
+        <div class="mt-2">
+          <div style="
+            padding:14px;
+            border-radius:16px;
+            background:#fef2f2;
+            color:#b91c1c;
+            font-weight:600;
+            font-size:14px;
+          ">
+            ${name}
+          </div>
+
+          <p style="
+            margin-top:14px;
+            color:#64748b;
+            font-size:13px;
+          ">
+            This action cannot be undone.
+          </p>
+        </div>
+      `,
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#dc2626",
-      cancelButtonColor: "#6b7280",
-      confirmButtonText: "Yes, delete",
+      reverseButtons: true,
+      confirmButtonText: "Delete",
+      cancelButtonText: "Cancel",
+      buttonsStyling: false,
+      customClass: {
+        popup: "rounded-3xl shadow-2xl p-6",
+        actions: "flex gap-3 mt-5",
+        confirmButton: `
+          bg-red-600 hover:bg-red-700
+          text-white font-semibold
+          px-5 py-2.5 rounded-xl transition
+        `,
+        cancelButton: `
+          bg-slate-100 hover:bg-slate-200
+          text-slate-700 font-semibold
+          px-5 py-2.5 rounded-xl transition
+        `,
+      },
     });
 
     if (!confirm.isConfirmed) return;
@@ -936,88 +1081,30 @@ export default function CustomerProfile() {
         projects: prev.projects.filter((p) => p.id !== projectId),
       }));
 
-      Swal.fire("Deleted!", "Project removed successfully.", "success");
+      Swal.fire({
+        title: "Deleted!",
+        text: "Project removed successfully.",
+        icon: "success",
+        customClass: {
+          popup: "rounded-3xl shadow-2xl",
+          confirmButton: "rounded-xl px-6 py-2.5 font-semibold",
+        },
+      });
     } catch (err) {
-      Swal.fire("Error", "Failed to delete project.", "error");
+      Swal.fire({
+        title: "Error",
+        text: "Failed to delete project.",
+        icon: "error",
+        customClass: {
+          popup: "rounded-3xl shadow-2xl",
+          confirmButton: "rounded-xl px-6 py-2.5 font-semibold",
+        },
+      });
     }
   };
 
+  // ================= RENAME =================
   const handleRenameProject = async (projectId, currentName) => {
-    if (!document.getElementById("swal-rename-styles")) {
-      const style = document.createElement("style");
-      style.id = "swal-rename-styles";
-      style.innerHTML = `
-      .swal-rename-popup {
-        border-radius: 16px !important;
-        padding: 32px 28px 28px !important;
-        box-shadow: 0 24px 64px rgba(0,0,0,0.12), 0 4px 16px rgba(0,0,0,0.08) !important;
-        font-family: 'Inter', system-ui, sans-serif !important;
-        border: 1px solid rgba(0,0,0,0.06) !important;
-      }
-      .swal-rename-title {
-        font-size: 18px !important;
-        font-weight: 600 !important;
-        color: #0f172a !important;
-        letter-spacing: -0.3px !important;
-        margin-bottom: 4px !important;
-      }
-      .swal-rename-input {
-        border: 1.5px solid #e2e8f0 !important;
-        border-radius: 10px !important;
-        font-size: 14px !important;
-        color: #1e293b !important;
-        padding: 11px 14px !important;
-        margin-top: 16px !important;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
-        box-shadow: none !important;
-        outline: none !important;
-      }
-      .swal-rename-input:focus {
-        border-color: #3b82f6 !important;
-        box-shadow: 0 0 0 3px rgba(59,130,246,0.12) !important;
-      }
-      .swal-rename-validation {
-        font-size: 12.5px !important;
-        color: #ef4444 !important;
-        margin-top: 6px !important;
-        text-align: left !important;
-      }
-      .swal-rename-actions {
-        gap: 10px !important;
-        margin-top: 24px !important;
-      }
-      .swal-rename-confirm {
-        background: #2563eb !important;
-        border-radius: 9px !important;
-        font-size: 14px !important;
-        font-weight: 500 !important;
-        padding: 10px 22px !important;
-        box-shadow: none !important;
-        transition: background 0.15s ease !important;
-        border: none !important;
-      }
-      .swal-rename-confirm:hover {
-        background: #1d4ed8 !important;
-      }
-      .swal-rename-cancel {
-        background: transparent !important;
-        border: 1.5px solid #e2e8f0 !important;
-        border-radius: 9px !important;
-        font-size: 14px !important;
-        font-weight: 500 !important;
-        color: #64748b !important;
-        padding: 10px 22px !important;
-        box-shadow: none !important;
-      }
-      .swal-rename-cancel:hover {
-        border-color: #cbd5e1 !important;
-        color: #475569 !important;
-        background: #f8fafc !important;
-      }
-    `;
-      document.head.appendChild(style);
-    }
-
     const { value: newName } = await Swal.fire({
       title: "Rename Project",
       input: "text",
@@ -1026,13 +1113,19 @@ export default function CustomerProfile() {
       showCancelButton: true,
       confirmButtonText: "Rename",
       customClass: {
-        popup: "swal-rename-popup",
-        title: "swal-rename-title",
-        input: "swal-rename-input",
-        validationMessage: "swal-rename-validation",
-        actions: "swal-rename-actions",
-        confirmButton: "swal-rename-confirm",
-        cancelButton: "swal-rename-cancel",
+        popup: "rounded-3xl shadow-2xl p-6",
+        confirmButton: `
+            bg-blue-600 hover:bg-blue-700
+            text-white font-semibold
+            px-5 py-2.5 rounded-xl transition
+          `,
+        cancelButton: `
+            bg-slate-100 hover:bg-slate-200
+            text-slate-700 font-semibold
+            px-5 py-2.5 rounded-xl transition
+          `,
+        input:
+          "rounded-2xl border border-slate-200 focus:ring-4 focus:ring-blue-100",
       },
       inputValidator: (value) => {
         if (!value || !value.trim()) {
@@ -1059,280 +1152,368 @@ export default function CustomerProfile() {
     }
   };
 
-  // -------------------------------
-  // LOADING UI
-  // -------------------------------
+  // ================= LOADING =================
   if (loading) {
     return (
-      <div className="w-full min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 flex items-center justify-center p-3 sm:p-6">
-        <div className="text-center space-y-4 sm:space-y-6">
-          {/* Animated Loader */}
-          <div className="relative inline-flex items-center justify-center">
-            {/* Outer pulsing ring */}
-            <div className="absolute w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 opacity-20 animate-ping"></div>
-
-            {/* Middle ring */}
-            <div className="absolute w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full border-4 border-indigo-200 animate-pulse"></div>
-
-            {/* Main loader */}
-            <div className="relative w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full bg-gradient-to-br from-blue-500 via-indigo-500 to-indigo-700 flex items-center justify-center shadow-xl shadow-indigo-500/30">
-              <Building2 className="w-6 h-6 sm:w-8 sm:h-8 lg:w-10 lg:h-10 text-white animate-pulse" />
-            </div>
-
-            {/* Spinning outer ring */}
-            <div className="absolute w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full border-4 border-transparent border-t-blue-500 border-r-indigo-600 animate-spin"></div>
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6">
+        <div className="flex flex-col items-center">
+          <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-600 shadow-2xl">
+            <Building2 className="h-12 w-12 text-white" />
           </div>
 
-          {/* Text */}
-          <div className="space-y-1 sm:space-y-2">
-            <h2 className="text-lg sm:text-xl lg:text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-              Loading Customer Profile
-            </h2>
-            <p className="text-xs sm:text-sm lg:text-base text-gray-500">
-              Please wait we are about to Fetch Customer Projects details....
-            </p>
-          </div>
+          <div className="mt-6 flex items-center gap-2">
+            <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
 
-          {/* Loading dots */}
-          <div className="flex justify-center items-center gap-1 sm:gap-1.5">
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 animate-bounce"
-                style={{ animationDelay: `${i * 150}ms` }}
-              />
-            ))}
+            <span className="text-sm font-medium text-slate-600">
+              Loading customer workspace...
+            </span>
           </div>
         </div>
       </div>
     );
   }
-  // -------------------------------
-  // NOT FOUND UI
-  // -------------------------------
+
+  // ================= NOT FOUND =================
   if (!data.company) {
     return (
-      <div className="w-full min-h-screen bg-gray-50 flex items-center justify-center p-6">
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-10 text-center max-w-sm w-full">
-          <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-red-50 flex items-center justify-center">
-            <XCircle className="w-7 h-7 text-red-400" />
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6">
+        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-10 text-center shadow-xl">
+          <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-3xl bg-red-50">
+            <XCircle className="h-12 w-12 text-red-500" />
           </div>
-          <h2 className="text-base font-bold text-gray-900 mb-1">
+
+          <h2 className="mt-6 text-2xl font-bold text-slate-900">
             Company Not Found
           </h2>
-          <p className="text-sm text-gray-400 mb-6">
+
+          <p className="mt-2 text-sm leading-6 text-slate-500">
             This company doesn't exist or has been removed.
           </p>
+
           <button
             onClick={() => navigate("/admin/customers")}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl transition-colors"
+            className="
+              mt-8
+              inline-flex
+              items-center
+              gap-2
+              rounded-2xl
+              bg-gradient-to-r
+              from-blue-600
+              to-indigo-600
+              px-6
+              py-3
+              text-sm
+              font-semibold
+              text-white
+              shadow-lg
+              shadow-indigo-500/20
+              transition-all
+              hover:-translate-y-0.5
+              hover:shadow-xl
+            "
           >
-            <ArrowLeft className="w-4 h-4" />
-            Go Back
+            <ArrowLeft className="h-4 w-4" />
+            Back to Customers
           </button>
         </div>
       </div>
     );
   }
 
-  const { company, admin, projects } = data;
+  const { company, projects } = data;
+
+  const filteredProjects = projects.filter((p) =>
+    p.name.toLowerCase().includes(projectSearchTerm.toLowerCase()),
+  );
 
   return (
-    <div className="w-full min-h-screen bg-gray-50 px-4 sm:px-6 lg:px-10 py-6 sm:py-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* ── Hero Card ── */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-          {/* Blue top accent */}
-          <div className="h-1 w-full bg-blue-600" />
+    <div className="min-h-screen bg-slate-50 px-4 py-5 sm:px-6 lg:px-8 xl:px-10">
+      <div className="mx-auto flex w-full max-w-[1700px] flex-col gap-6">
+        {/* ================= HERO ================= */}
+        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+          {/* Accent */}
+          <div className="h-1 w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600" />
 
-          <div className="p-6 sm:p-8">
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
-              {/* Left: avatar + company info */}
-              <div className="flex flex-col sm:flex-row items-start gap-4 sm:gap-5">
+          <div className="p-6 md:p-8 xl:p-10">
+            <div className="flex flex-col gap-8 xl:flex-row xl:items-start xl:justify-between">
+              {/* Left */}
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
                 {/* Avatar */}
                 <div className="relative flex-shrink-0">
-                  <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-blue-600 flex items-center justify-center shadow-md">
-                    <span className="text-white font-bold text-2xl sm:text-3xl">
-                      {company.name.charAt(0).toUpperCase()}
+                  <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 shadow-2xl shadow-indigo-500/20">
+                    <span className="text-4xl font-black text-white">
+                      {(company.name || "U").charAt(0).toUpperCase()}
                     </span>
                   </div>
-                  <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 bg-white rounded-full flex items-center justify-center border border-gray-100 shadow-sm">
-                    <CheckCircle className="w-4 h-4 text-emerald-500" />
+
+                  <div className="absolute -bottom-2 -right-2 flex h-8 w-8 items-center justify-center rounded-full border-4 border-white bg-emerald-500 shadow-lg">
+                    <CheckCircle className="h-4 w-4 text-white" />
                   </div>
                 </div>
 
-                {/* Info */}
-                <div className="min-w-0 space-y-2.5">
-                  <div>
-                    <h1 className="text-2xl sm:text-3xl font-semibold text-gray-900 tracking-tight leading-snug">
-                      {company.name}
-                    </h1>
-
-                    <div className="flex items-center gap-2 mt-1.5 text-sm text-gray-500">
-                      <Building2 className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                      <span className="font-medium">Customer Organization</span>
-                    </div>
+                {/* Content */}
+                <div>
+                  <div className="inline-flex items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                    Customer Workspace
                   </div>
 
-                  {admin && (
-                    <div className="flex flex-col items-start gap-2">
-                      <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-700 max-w-full">
-                        <div className="w-6 h-6 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0">
-                          <Shield className="w-3.5 h-3.5 text-blue-600" />
-                        </div>
+                  <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">
+                    {company.name}
+                  </h1>
 
-                        <span className="font-medium truncate flex-1 min-w-0">
-                          {admin.email}
-                        </span>
-
-                        <span className="text-xs text-blue-600 border-l border-gray-200 pl-3 ml-auto font-medium whitespace-nowrap">
-                          Customer Admin
-                        </span>
-                      </div>
-                    </div>
-                  )}
+                  <p className="mt-2 flex items-center gap-2 text-sm text-slate-500">
+                    <Building2 className="h-4 w-4" />
+                    Customer Organization
+                  </p>
                 </div>
               </div>
 
-              {/* Right: Create button */}
+              {/* CTA */}
               <div className="flex-shrink-0">
                 <button
                   onClick={() => setCreateOpen(true)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-base font-semibold rounded-xl shadow-sm hover:shadow-md transition-all duration-150"
+                  className="
+                    inline-flex
+                    items-center
+                    justify-center
+                    gap-2
+                    rounded-2xl
+                    bg-gradient-to-r
+                    from-blue-600
+                    via-indigo-600
+                    to-violet-600
+                    px-6
+                    py-3.5
+                    text-sm
+                    font-semibold
+                    text-white
+                    shadow-xl
+                    shadow-indigo-500/20
+                    transition-all
+                    hover:-translate-y-0.5
+                    hover:shadow-2xl
+                  "
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>Create Project</span>
+                  <Plus className="h-5 w-5" />
+                  Create Project
                 </button>
               </div>
             </div>
 
-            {/* Stats row */}
-            <div className="mt-6 pt-5 border-t border-gray-100 flex flex-wrap gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center">
-                  <Folder className="w-4 h-4 text-blue-600" />
-                </div>
-                <div>
-                  <p className="text-xl font-bold text-gray-900 leading-none">
-                    {projects.length}
-                  </p>
-                  <p className="text-sm text-gray-400 mt-0.5">Projects</p>
+            {/* Stats */}
+            <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-5 xl:grid-cols-4">
+              {/* Total */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-blue-600">
+                      Total Projects
+                    </p>
+
+                    <h2 className="mt-1 text-2xl font-black leading-none text-slate-900">
+                      {projects.length}
+                    </h2>
+                  </div>
+
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white shadow-sm">
+                    <Folder className="h-4 w-4 text-blue-600" />
+                  </div>
                 </div>
               </div>
-              <div className="w-px bg-gray-100 self-stretch mx-1 hidden sm:block" />
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center">
-                  <Users className="w-4 h-4 text-emerald-600" />
+
+              {/* Status */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-600">
+                      Status
+                    </p>
+
+                    <h2 className="mt-1 text-lg font-black leading-none text-slate-900">
+                      {projects.length > 0 ? "Active" : "Empty"}
+                    </h2>
+                  </div>
+
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white shadow-sm">
+                    <Activity className="h-4 w-4 text-emerald-600" />
+                  </div>
                 </div>
-                <div>
-                  <p className="text-xl font-bold text-gray-900 leading-none">
-                    1
-                  </p>
-                  <p className="text-sm text-gray-400 mt-0.5">Admins</p>
+              </div>
+
+              {/* Departments */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-violet-600">
+                      Departments
+                    </p>
+
+                    <h2 className="mt-1 text-2xl font-black leading-none text-slate-900">
+                      {projects.reduce(
+                        (acc, p) => acc + (p.departments?.length || 0),
+                        0,
+                      )}
+                    </h2>
+                  </div>
+
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white shadow-sm">
+                    <Users className="h-4 w-4 text-violet-600" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Recent */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-600">
+                      Recent
+                    </p>
+
+                    <h2 className="mt-1 text-lg font-black leading-none text-slate-900">
+                      {
+                        projects.filter((p) => {
+                          const created = new Date(p.created_at);
+
+                          const dayAgo = new Date(
+                            Date.now() - 24 * 60 * 60 * 1000,
+                          );
+
+                          return created > dayAgo;
+                        }).length
+                      }{" "}
+                      New
+                    </h2>
+                  </div>
+
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white shadow-sm">
+                    <Calendar className="h-4 w-4 text-amber-600" />
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* ── Projects Section ── */}
-        <section>
-          {/* Section header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
-            <div className="flex items-center gap-3">
-              <div className="p-2 sm:p-2.5 bg-blue-600 rounded-xl shadow-md shadow-blue-500/25 flex-shrink-0">
-                <LayoutGrid className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+        {/* ================= PROJECTS ================= */}
+        <section className="space-y-5">
+          {/* Header */}
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            {/* Left */}
+            <div className="flex items-center gap-4">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 shadow-lg shadow-indigo-500/20">
+                <LayoutGrid className="h-6 w-6 text-white" />
               </div>
+
               <div>
-                <h2 className="text-lg font-bold text-gray-900">Projects</h2>
-                <p className="text-sm text-gray-400">
-                  Manage and view all customer projects
+                <h2 className="text-2xl font-bold text-slate-900">Projects</h2>
+
+                <p className="text-sm text-slate-500">
+                  Manage customer projects and department access
                 </p>
               </div>
             </div>
 
             {/* Search */}
-            <div className="w-full sm:max-w-xs">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search projects..."
-                  value={projectSearchTerm}
-                  onChange={(e) => setProjectSearchTerm(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 placeholder:text-gray-400 transition-colors"
-                />
-              </div>
+            <div className="relative w-full lg:max-w-sm">
+              <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+
+              <input
+                type="text"
+                placeholder="Search projects..."
+                value={projectSearchTerm}
+                onChange={(e) => setProjectSearchTerm(e.target.value)}
+                className="
+                  h-12
+                  w-full
+                  rounded-2xl
+                  border
+                  border-slate-200
+                  bg-white
+                  pl-11
+                  pr-4
+                  text-sm
+                  outline-none
+                  transition-all
+                  focus:border-indigo-400
+                  focus:ring-4
+                  focus:ring-indigo-100
+                "
+              />
             </div>
           </div>
 
-          {/* Empty state */}
+          {/* Empty */}
           {projects.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-14 text-center">
-              <div className="w-16 h-16 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-blue-100 to-indigo-100 flex items-center justify-center">
-                <FolderOpen className="w-8 h-8 text-blue-400" />
+            <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-white py-24 text-center">
+              <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-slate-100">
+                <FolderOpen className="h-12 w-12 text-slate-400" />
               </div>
-              <h3 className="text-base font-bold text-gray-800 mb-1.5">
+
+              <h3 className="mt-6 text-2xl font-bold text-slate-900">
                 No Projects Yet
               </h3>
-              <p className="text-sm text-gray-400 mb-6 max-w-xs mx-auto">
-                Get started by creating the first project for this customer.
+
+              <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
+                Create your first project for this customer organization.
               </p>
+
               <button
                 onClick={() => setCreateOpen(true)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm"
+                className="
+                  mt-8
+                  inline-flex
+                  items-center
+                  gap-2
+                  rounded-2xl
+                  bg-gradient-to-r
+                  from-blue-600
+                  to-indigo-600
+                  px-6
+                  py-3
+                  text-sm
+                  font-semibold
+                  text-white
+                  shadow-lg
+                  shadow-indigo-500/20
+                  transition-all
+                  hover:-translate-y-0.5
+                  hover:shadow-xl
+                "
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="h-5 w-5" />
                 Create First Project
               </button>
             </div>
           ) : (
-            /* Projects grid */
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {projects
-                .filter((p) =>
-                  p.name
-                    .toLowerCase()
-                    .includes(projectSearchTerm.toLowerCase()),
-                )
-                .map((project, index) => {
+            <>
+              {/* Grid */}
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                {filteredProjects.map((project, index) => {
                   const accentColors = [
                     {
                       bar: "from-blue-500 to-indigo-500",
                       icon: "from-blue-500 to-indigo-600",
-                      shadow: "shadow-blue-500/30",
-                      ring: "focus:ring-blue-300",
-                      hover: "hover:border-blue-200",
                     },
                     {
                       bar: "from-violet-500 to-purple-500",
                       icon: "from-violet-500 to-purple-600",
-                      shadow: "shadow-violet-500/30",
-                      ring: "focus:ring-violet-300",
-                      hover: "hover:border-violet-200",
                     },
                     {
                       bar: "from-emerald-500 to-teal-500",
                       icon: "from-emerald-500 to-teal-600",
-                      shadow: "shadow-emerald-500/30",
-                      ring: "focus:ring-emerald-300",
-                      hover: "hover:border-emerald-200",
                     },
                     {
                       bar: "from-amber-500 to-orange-500",
                       icon: "from-amber-500 to-orange-600",
-                      shadow: "shadow-amber-500/30",
-                      ring: "focus:ring-amber-300",
-                      hover: "hover:border-amber-200",
                     },
                     {
                       bar: "from-rose-500 to-pink-500",
                       icon: "from-rose-500 to-pink-600",
-                      shadow: "shadow-rose-500/30",
-                      ring: "focus:ring-rose-300",
-                      hover: "hover:border-rose-200",
                     },
                   ];
+
                   const color = accentColors[index % accentColors.length];
 
                   return (
@@ -1345,60 +1526,85 @@ export default function CustomerProfile() {
                           toast.info(
                             "Project is initializing, please wait a moment",
                           );
+
                           return;
                         }
+
                         navigate(`/projects/${project.id}/folders`);
                       }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          if (!project.created_at) {
-                            toast.info(
-                              "Project is initializing, please wait a moment",
-                            );
-                            return;
-                          }
-                          navigate(`/projects/${project.id}/folders`);
-                        }
-                      }}
-                      className={`group relative bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-xl ${color.hover} hover:-translate-y-1 transition-all duration-300 overflow-hidden cursor-pointer focus:outline-none ${color.ring} focus:ring-2`}
-                      style={{
-                        animationDelay: `${index * 60}ms`,
-                        animation: "fadeInUp 0.4s ease-out forwards",
-                        opacity: 0,
-                      }}
+                      className="
+                          group
+                          relative
+                          overflow-hidden
+                          rounded-3xl
+                          border
+                          border-slate-200
+                          bg-white
+                          shadow-sm
+                          transition-all
+                          duration-300
+                          hover:-translate-y-1
+                          hover:shadow-2xl
+                          cursor-pointer
+                        "
                     >
-                      {/* Colored top accent bar */}
+                      {/* Accent */}
                       <div
                         className={`h-1 w-full bg-gradient-to-r ${color.bar}`}
                       />
 
-                      <div className="p-5 sm:p-6">
+                      <div className="p-6">
                         <div className="flex items-start gap-4">
-                          {/* Project icon — gradient, switches open on hover */}
+                          {/* Icon */}
                           <div
-                            className={`relative flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br ${color.icon} shadow-lg ${color.shadow} flex items-center justify-center group-hover:scale-105 transition-transform duration-300`}
+                            className={`
+                                flex
+                                h-16
+                                w-16
+                                flex-shrink-0
+                                items-center
+                                justify-center
+                                rounded-2xl
+                                bg-gradient-to-br
+                                ${color.icon}
+                                shadow-xl
+                                transition-transform
+                                duration-300
+                                group-hover:scale-105
+                              `}
                           >
-                            <Folder className="w-6 h-6 sm:w-7 sm:h-7 text-white group-hover:hidden" />
-                            <FolderOpen className="w-6 h-6 sm:w-7 sm:h-7 text-white hidden group-hover:block" />
+                            <Folder className="h-8 w-8 text-white group-hover:hidden" />
+
+                            <FolderOpen className="hidden h-8 w-8 text-white group-hover:block" />
                           </div>
 
                           {/* Content */}
-                          <div className="flex-1 min-w-0">
+                          <div className="min-w-0 flex-1">
                             <h3
-                              className="text-lg sm:text-xl font-semibold text-gray-900 tracking-tight group-hover:text-blue-600 transition-all duration-200 truncate"
+                              className="
+                                  truncate
+                                  text-2xl
+                                  font-bold
+                                  tracking-tight
+                                  text-slate-900
+                                  transition-colors
+                                  duration-300
+                                  group-hover:text-indigo-600
+                                "
                               title={project.name}
                             >
                               {project.name}
                             </h3>
-                            <p className="text-sm text-gray-400 mt-0.5">
-                              Project
+
+                            <p className="mt-1 text-sm text-slate-500">
+                              Customer Project
                             </p>
 
-                            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                            <div className="mt-4 flex flex-wrap items-center gap-2">
                               {project.created_at ? (
-                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-50 border border-gray-100 rounded-lg text-sm text-gray-500 font-medium">
-                                  <Calendar className="w-3.5 h-3.5 text-gray-400" />
+                                <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600">
+                                  <Calendar className="h-3.5 w-3.5 text-slate-400" />
+
                                   {new Date(
                                     project.created_at,
                                   ).toLocaleDateString("en-US", {
@@ -1408,8 +1614,8 @@ export default function CustomerProfile() {
                                   })}
                                 </div>
                               ) : (
-                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 border border-amber-100 rounded-lg text-sm text-amber-600 font-medium">
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                <div className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                   Initializing…
                                 </div>
                               )}
@@ -1417,75 +1623,140 @@ export default function CustomerProfile() {
                           </div>
 
                           {/* Actions */}
-                          <div className="flex items-center gap-1.5 flex-shrink-0">
+                          <div className="flex items-center gap-2">
+                            {/* Departments */}
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
+
                                 setSelectedProject(project);
+
                                 setManageDeptOpen(true);
                               }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-100 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-300 whitespace-nowrap"
-                              aria-label={`Manage departments for ${project.name}`}
+                              className="
+                                  inline-flex
+                                  items-center
+                                  gap-2
+                                  rounded-2xl
+                                  border
+                                  border-blue-200
+                                  bg-blue-50
+                                  px-4
+                                  py-2.5
+                                  text-sm
+                                  font-semibold
+                                  text-blue-600
+                                  transition-all
+                                  hover:bg-blue-100
+                                "
                             >
-                              <Users className="w-3.5 h-3.5" />
-                              <span className="hidden sm:inline">
-                                Manage Depts
-                              </span>
-                              <span className="sm:hidden">Depts</span>
+                              <Users className="h-4 w-4" />
+
+                              <span className="hidden sm:inline">Depts</span>
                             </button>
 
+                            {/* Menu */}
                             <div className="relative">
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
+
                                   setOpenMenuProjectId(
                                     openMenuProjectId === project.id
                                       ? null
                                       : project.id,
                                   );
                                 }}
-                                aria-haspopup="menu"
-                                aria-expanded={openMenuProjectId === project.id}
-                                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-300"
-                                type="button"
+                                className="
+                                    rounded-2xl
+                                    p-2.5
+                                    text-slate-400
+                                    transition-all
+                                    hover:bg-slate-100
+                                    hover:text-slate-700
+                                  "
                               >
-                                <MoreVertical className="w-4 h-4" />
+                                <MoreVertical className="h-5 w-5" />
                               </button>
 
                               {openMenuProjectId === project.id && (
                                 <div
                                   onClick={(e) => e.stopPropagation()}
-                                  role="menu"
-                                  className="absolute right-0 mt-1.5 z-30 min-w-[172px] rounded-xl border border-gray-200 bg-white shadow-lg p-1"
+                                  className="
+                                      absolute
+                                      right-0
+                                      z-30
+                                      mt-2
+                                      min-w-[220px]
+                                      rounded-2xl
+                                      border
+                                      border-slate-200
+                                      bg-white
+                                      p-2
+                                      shadow-2xl
+                                    "
                                 >
+                                  {/* Rename */}
                                   <button
                                     onClick={() => {
                                       setOpenMenuProjectId(null);
+
                                       handleRenameProject(
                                         project.id,
                                         project.name,
                                       );
                                     }}
-                                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                                    className="
+                                        flex
+                                        w-full
+                                        items-center
+                                        gap-3
+                                        rounded-xl
+                                        px-3
+                                        py-3
+                                        text-sm
+                                        font-semibold
+                                        text-slate-700
+                                        transition-all
+                                        hover:bg-blue-50
+                                        hover:text-blue-700
+                                      "
                                   >
-                                    <div className="p-1 rounded-md bg-blue-50">
-                                      <Pencil className="w-3.5 h-3.5 text-blue-600" />
+                                    <div className="rounded-lg bg-blue-100 p-2">
+                                      <Pencil className="h-4 w-4 text-blue-600" />
                                     </div>
                                     Rename Project
                                   </button>
-                                  <div className="my-1 h-px bg-gray-100" />
+
+                                  <div className="my-2 h-px bg-slate-100" />
+
+                                  {/* Delete */}
                                   <button
                                     onClick={() => {
                                       setOpenMenuProjectId(null);
+
                                       handleDeleteProject(
                                         project.id,
                                         project.name,
                                       );
                                     }}
-                                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-red-600 hover:bg-red-50 transition-colors"
+                                    className="
+                                        flex
+                                        w-full
+                                        items-center
+                                        gap-3
+                                        rounded-xl
+                                        px-3
+                                        py-3
+                                        text-sm
+                                        font-semibold
+                                        text-red-600
+                                        transition-all
+                                        hover:bg-red-50
+                                      "
                                   >
-                                    <div className="p-1 rounded-md bg-red-50">
-                                      <Trash2 className="w-3.5 h-3.5 text-red-500" />
+                                    <div className="rounded-lg bg-red-100 p-2">
+                                      <Trash2 className="h-4 w-4 text-red-600" />
                                     </div>
                                     Delete Project
                                   </button>
@@ -1496,37 +1767,57 @@ export default function CustomerProfile() {
                         </div>
 
                         {/* Footer */}
-                        <div className="mt-4 pt-4 border-t border-gray-100 flex items-center justify-between">
-                          <div className="flex items-center gap-2 text-sm text-gray-400 group-hover:text-blue-600 transition-colors">
-                            <FolderOpen className="w-4 h-4" />
-                            <span className="font-medium">Open Project</span>
+                        <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-5">
+                          <div className="flex items-center gap-2 text-sm font-semibold text-slate-500 transition-colors duration-300 group-hover:text-indigo-600">
+                            <FolderOpen className="h-4 w-4" />
+                            Open Project
                           </div>
-                          <ChevronRight className="w-5 h-5 text-gray-300 group-hover:text-blue-500 group-hover:translate-x-1 transition-all duration-300" />
+
+                          <ChevronRight className="h-5 w-5 text-slate-300 transition-all duration-300 group-hover:translate-x-1 group-hover:text-indigo-600" />
                         </div>
                       </div>
                     </article>
                   );
                 })}
 
-              {/* No search results */}
-              {projects.filter((p) =>
-                p.name.toLowerCase().includes(projectSearchTerm.toLowerCase()),
-              ).length === 0 &&
-                projectSearchTerm && (
-                  <div className="col-span-full text-center py-10 text-gray-400 text-sm">
-                    No projects match "
-                    <span className="font-semibold text-gray-600">
-                      {projectSearchTerm}
-                    </span>
-                    "
+                {/* No Results */}
+                {filteredProjects.length === 0 && projectSearchTerm && (
+                  <div className="col-span-full rounded-3xl border border-dashed border-slate-300 bg-white py-16 text-center">
+                    <Search className="mx-auto h-10 w-10 text-slate-300" />
+
+                    <p className="mt-4 text-sm font-medium text-slate-500">
+                      No projects match{" "}
+                      <span className="font-bold text-slate-900">
+                        "{projectSearchTerm}"
+                      </span>
+                    </p>
                   </div>
                 )}
-            </div>
+              </div>
+
+              {/* Footer */}
+              {filteredProjects.length > 0 && (
+                <div className="flex justify-center pt-2">
+                  <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3 shadow-sm">
+                    <Sparkles className="h-4 w-4 text-indigo-500" />
+
+                    <span className="text-sm text-slate-500">
+                      Showing{" "}
+                      <span className="font-semibold text-indigo-600">
+                        {filteredProjects.length}
+                      </span>{" "}
+                      projects
+                    </span>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </section>
       </div>
 
-      {/* ── Modals ── */}
+      {/* ================= MODALS ================= */}
+
       {selectedProject && (
         <ManageProjectDepartmentsModal
           open={manageDeptOpen}
@@ -1534,14 +1825,15 @@ export default function CustomerProfile() {
           projectId={selectedProject.id}
           onClose={() => {
             setManageDeptOpen(false);
+
             setSelectedProject(null);
           }}
           onUpdated={async () => {
             try {
               const res = await getCustomer(companyId);
+
               setData({
                 company: res.data.company || null,
-                admin: (res.data.users && res.data.users[0]) || null,
                 projects: res.data.projects || [],
               });
             } catch (err) {
@@ -1557,15 +1849,16 @@ export default function CustomerProfile() {
         onClose={() => setCreateOpen(false)}
         onCreated={async () => {
           setCreateOpen(false);
+
           setLoading(true);
+
           try {
             const res = await getCustomer(company.id);
+
             const companyData = res.data || {};
-            const adminUser =
-              (companyData.users && companyData.users[0]) || null;
+
             setData({
               company: companyData.company || null,
-              admin: adminUser,
               projects: companyData.projects || [],
             });
           } catch (err) {
@@ -1575,21 +1868,6 @@ export default function CustomerProfile() {
           }
         }}
       />
-
-      <style jsx>{`
-        @keyframes fadeInUp {
-          from {
-            opacity: 0;
-            transform: translateY(10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-      `}</style>
-
-      <div className="h-8" />
     </div>
   );
 }

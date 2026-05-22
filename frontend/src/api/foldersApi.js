@@ -142,10 +142,15 @@ export const useFoldersApi = () => {
     return api.get(`/folders/project/${projectId}/access-snapshot`);
   };
 
+  const resetDepartmentDownloadUsage = (folderId) => {
+    return api.patch(`/folders/${folderId}/reset-download-usage`);
+  };
+
   return {
     createFolder,
     createSubFolder,
     getFoldersByProject,
+    resetDepartmentDownloadUsage,
     getSubFolders,
     getFolderById,
 

@@ -6,19 +6,19 @@ import { PDFDocument } from "pdf-lib";
 import { emitNotification } from "../socket/notify.js";
 import { createNotification } from "../services/notificationService.js";
 
-import {
-  sendFileUploadedEmail,
-  sendFileDeletedEmail,
-  sendRestoreRequestEmail,
-  sendRestoreApprovedEmail,
+// import {
+//   sendFileUploadedEmail,
+//   sendFileDeletedEmail,
+//   sendRestoreRequestEmail,
+//   sendRestoreApprovedEmail,
 
-  // 👉 NEW REVIEW FLOW
-  sendFileReviewRequestEmail,
-  sendFileRejectedEmail,
-  sendFileApprovedEmail,
-} from "../utils/mailService.js";
+//   // 👉 NEW REVIEW FLOW
+//   sendFileReviewRequestEmail,
+//   sendFileRejectedEmail,
+//   sendFileApprovedEmail,
+// } from "../utils/mailService.js";
 
-import { insertEmailLog } from "../models/emailLogModel.js";
+// import { insertEmailLog } from "../models/emailLogModel.js";
 
 /* ============================================================================
    FINAL VERSIONING RULES:
@@ -36,25 +36,850 @@ import { insertEmailLog } from "../models/emailLogModel.js";
      and notify admin/techsales only (no customer emails).
    - else: existing behaviour (notify customers).
 ============================================================================ */
+// export const uploadDocument = async (req, res) => {
+//   // const { projectId, folderId, title, description, comment } = req.body;
+//   const { projectId, folderId, title, description } = req.body;
+
+//   // Explicitly parse reviewRequested (front-end sends "true"/"false" or boolean)
+//   // ===========================================================
+//   // REVIEW LOGIC — ONLY DEPARTMENT CAN TRIGGER REVIEW FLOW
+//   // ===========================================================
+//   let reviewRequested =
+//     req.body.reviewRequested === true ||
+//     req.body.reviewRequested === "true" ||
+//     req.body.reviewRequested === "1";
+
+//   // 🚫 FORCE DISABLE FOR ADMIN / TECHSALES / CUSTOMER
+//   if (req.user.role !== "department") {
+//     reviewRequested = false;
+//   }
+
+//   // 🔒 ROLE-BASED UPLOAD PERMISSION CHECK (unchanged)
+//   if (req.user.role === "customer" || req.user.role === "collaborator") {
+//     const permRes = await pool.query(
+//       `
+//       SELECT customer_can_upload
+//       FROM folders
+//       WHERE id = $1
+//         AND deleted_at IS NULL
+//       `,
+//       [folderId],
+//     );
+
+//     if (
+//       permRes.rowCount === 0 ||
+//       permRes.rows[0].customer_can_upload !== true
+//     ) {
+//       return res.status(403).json({
+//         code: "UPLOAD_PERMISSION_REVOKED",
+//         message: "Upload permission revoked",
+//       });
+//     }
+//   }
+
+//   if (req.user.role === "department") {
+//     const permRes = await pool.query(
+//       `
+//       SELECT department_can_upload
+//       FROM folders
+//       WHERE id = $1
+//         AND deleted_at IS NULL
+//       `,
+//       [folderId],
+//     );
+
+//     if (
+//       permRes.rowCount === 0 ||
+//       permRes.rows[0].department_can_upload !== true
+//     ) {
+//       return res.status(403).json({
+//         code: "UPLOAD_PERMISSION_REVOKED",
+//         message: "Upload permission revoked",
+//       });
+//     }
+//   }
+
+//   // ============================================================
+//   // 🔒 LOAD FOLDER VISIBILITY (FOR NOTIFICATION GUARDS)
+//   // ============================================================
+//   const folderRes = await pool.query(
+//     `
+//   SELECT
+//     visibility,
+//     customer_can_see_folder,
+//     department_can_see_folder
+//   FROM folders
+//   WHERE id = $1
+//     AND deleted_at IS NULL
+//   `,
+//     [folderId],
+//   );
+
+//   if (folderRes.rowCount === 0) {
+//     return res.status(404).json({ message: "Folder not found" });
+//   }
+
+//   const folder = folderRes.rows[0];
+
+//   // 🚫 INTERNAL / ADMIN-ONLY FOLDER
+//   const isInternalFolder =
+//     folder.visibility === "private" || folder.customer_can_see_folder === false;
+
+//   // 🔍 DEBUG: folder visibility decision (DEV ONLY)
+//   if (process.env.NODE_ENV !== "production") {
+//     console.log("📂 FOLDER VISIBILITY CHECK", {
+//       folderId,
+//       visibility: folder.visibility,
+//       customer_can_see_folder: folder.customer_can_see_folder,
+//       isInternalFolder,
+//     });
+//   }
+
+//   // 🔒 File validation
+//   // if (!req.file) {
+//   //   return res.status(400).json({ message: "No file uploaded" });
+//   // }
+
+//   // 🔒 File validation (single OR multiple)
+//   const uploadedFiles = req.files || (req.file ? [req.file] : []);
+
+//   if (uploadedFiles.length === 0) {
+//     return res.status(400).json({ message: "No file uploaded" });
+//   }
+
+//   // 🔥 5GB upload support
+//   const MAX_VIDEO_SIZE = 5 * 1024 * 1024 * 1024; // 5 GB
+//   const MAX_OTHER_SIZE = 5 * 1024 * 1024 * 1024; // 5 GB
+
+//   // ============================================================
+//   // 🔒 UPLOAD SIZE GUARD (NEW — NO EXISTING LOGIC TOUCHED)
+//   // ============================================================
+//   for (const file of uploadedFiles) {
+//     const isVideo = file.mimetype?.startsWith("video/");
+//     const maxAllowedSize = isVideo ? MAX_VIDEO_SIZE : MAX_OTHER_SIZE;
+
+//     if (file.size > maxAllowedSize) {
+//       try {
+//         // Delete the oversized file immediately
+//         if (file.path && fs.existsSync(file.path)) {
+//           fs.unlinkSync(file.path);
+//         }
+//       } catch (e) {
+//         console.error("Failed to cleanup oversized upload:", e.message);
+//       }
+
+//       return res.status(400).json({
+//         code: "FILE_TOO_LARGE",
+//         message: isVideo
+//           ? "Video file exceeds 250 MB limit"
+//           : "File exceeds 100 MB limit",
+//       });
+//     }
+//   }
+
+//   if (!projectId || !folderId) {
+//     return res.status(400).json({ message: "projectId & folderId required" });
+//   }
+//   const results = [];
+
+//   // const filename = req.file.originalname;
+//   // const extractedTitle = filename.replace(/\.[^/.]+$/, "");
+
+//   // const client = await pool.connect();
+
+//   // try {
+//   //   await client.query("BEGIN");
+
+//   for (const file of uploadedFiles) {
+//     const filename = file.originalname;
+//     const extractedTitle = filename.replace(/\.[^/.]+$/, "");
+
+//     const client = await pool.connect();
+
+//     try {
+//       await client.query("BEGIN");
+
+//       /* ------------------------------------------------------------------
+//        🚫 BLOCK UPLOAD IF SAME FILE EXISTS IN RECYCLE BIN
+//     ------------------------------------------------------------------ */
+//       const recycled = await client.query(
+//         `
+//       SELECT d.id
+//       FROM documents d
+//       JOIN document_versions dv ON dv.document_id = d.id
+//       WHERE d.folder_id = $1
+//         AND dv.filename = $2
+//         AND d.deleted_at IS NOT NULL
+//       LIMIT 1
+//       `,
+//         [folderId, filename],
+//       );
+
+//       // if (recycled.rowCount > 0) {
+//       //   await client.query("ROLLBACK");
+//       //   return res.status(409).json({
+//       //     code: "FILE_IN_RECYCLE_BIN",
+//       //     message:
+//       //       "Upload failed. A file with the same name exists in the Recycle Bin. Please restore it before uploading again.",
+//       //   });
+//       // }
+
+//       if (recycled.rowCount > 0) {
+//         await client.query("ROLLBACK");
+
+//         results.push({
+//           filename,
+//           status: "failed",
+//           error: "FILE_IN_RECYCLE_BIN",
+//         });
+
+//         continue; // ⬅️ IMPORTANT: move to next file
+//       }
+
+//       /* ------------------------------------------------------------------
+//        STEP 1 — VERSIONING (same filename → version++)
+//     ------------------------------------------------------------------ */
+//       const existing = await client.query(
+//         `
+//       SELECT d.id, d.current_version
+//       FROM documents d
+//       JOIN document_versions dv ON dv.document_id = d.id
+//       WHERE d.folder_id = $1
+//         AND dv.filename = $2
+//         AND d.deleted_at IS NULL
+//       ORDER BY d.created_at DESC
+//       LIMIT 1
+//       `,
+//         [folderId, filename],
+//       );
+
+//       let documentId;
+//       let nextVersion;
+
+//       if (existing.rowCount > 0) {
+//         documentId = existing.rows[0].id;
+//         nextVersion = existing.rows[0].current_version + 1;
+
+//         await client.query(
+//           `
+//         UPDATE documents
+//         SET current_version = $2
+//         WHERE id = $1
+//         `,
+//           [documentId, nextVersion],
+//         );
+//       } else {
+//         const newDoc = await client.query(
+//           `
+//         INSERT INTO documents
+//         (project_id, folder_id, title, description, current_version,
+//          can_download, created_by, created_by_role, review_requested, review_status)
+//         VALUES ($1,$2,$3,$4,1,true,$5,$6,$7,$8)
+//         RETURNING id
+//         `,
+//           [
+//             projectId,
+//             folderId,
+//             extractedTitle,
+//             description || null,
+//             req.user.id,
+//             req.user.role,
+//             reviewRequested, // review_requested
+//             reviewRequested ? "pending" : "approved",
+//             // review_status
+//           ],
+//         );
+
+//         documentId = newDoc.rows[0].id;
+//         nextVersion = 1;
+//       }
+
+//       /* If this was an existing document (we updated current_version),
+//        we still must ensure review flag/status is set if requested. */
+//       if (existing.rowCount > 0 && reviewRequested) {
+//         await client.query(
+//           `
+//         UPDATE documents
+//         SET review_requested = true,
+//             review_status = 'pending'
+//         WHERE id = $1
+//         `,
+//           [documentId],
+//         );
+//       }
+
+//       /* ------------------------------------------------------------------
+//        STEP 2 — INSERT DOCUMENT VERSION
+//     ------------------------------------------------------------------ */
+//       // file.path = uploads/DD-MM-YYYY/filename.ext
+//       // const normalizedPath = file.path.replace(/\\/g, "/"); // Windows safe (vedio not played)
+//       // const filePath = `/${normalizedPath}`;
+
+//       // file.path example:
+//       // F:\PM DASHBOARD MICROLOGIC\...\backend\uploads\11-02-2026\video.mp4
+
+//       const relativePath = path.relative(
+//         path.join(process.cwd(), "uploads"),
+//         file.path,
+//       );
+
+//       // Now relativePath = 11-02-2026/video.mp4
+
+//       const normalizedPath = relativePath.replace(/\\/g, "/");
+
+//       const filePath = `/uploads/${normalizedPath}`;
+
+//       // Final result:
+//       // /uploads/11-02-2026/video.mp4
+
+//       let changeLog = null;
+
+//       if (req.body.changeLog) {
+//         try {
+//           changeLog = JSON.parse(req.body.changeLog);
+//         } catch (err) {
+//           changeLog = null; // prevent crash for invalid JSON
+//         }
+//       }
+
+//       const versionRes = await client.query(
+//         `
+//       INSERT INTO document_versions
+//       (document_id, file_path, filename, original_filename,
+//        mimetype, size, version_number, uploaded_by, notes, change_log)
+//       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+//       RETURNING *
+//       `,
+//         [
+//           documentId,
+//           filePath,
+//           filename,
+//           file.originalname,
+//           file.mimetype,
+//           file.size,
+//           nextVersion,
+//           req.user.id,
+//           null,
+//           changeLog,
+//         ],
+//       );
+
+//       /* ------------------------------------------------------------------
+//        LOG a submission row in document_approvals when reviewRequested
+//        (action = 'submitted') — helps admins see queue and preserves history
+//     ------------------------------------------------------------------ */
+//       if (reviewRequested) {
+//         await client.query(
+//           `
+// INSERT INTO document_approvals
+// (document_id, version_id, approved_by, action, comment, created_at)
+// VALUES ($1, $2, NULL, 'submitted', NULL, NOW())
+
+//         `,
+//           [documentId, versionRes.rows[0].id],
+//         );
+//       }
+
+//       await client.query("COMMIT");
+
+//       /* ============================================================
+//    🔔 NOTIFICATION: NEW VERSION UPLOADED (ADMIN / TECHSALES)
+// ============================================================ */
+//       if (
+//         existing.rowCount > 0 &&
+//         req.user.role === "department" &&
+//         !reviewRequested
+//       ) {
+//         try {
+//           const admins = await pool.query(
+//             `SELECT id, role FROM users WHERE role IN ('admin','techsales')`,
+//           );
+
+//           const msg = `New version (v${nextVersion}) uploaded for "${filename}"`;
+
+//           for (const a of admins.rows) {
+//             const savedNotification = await createNotification({
+//               userId: a.id,
+//               message: msg,
+//               notificationType: "uploaded",
+//               entityType: "document",
+//               entityId: documentId,
+//               // targetUrl: `/admin/projects/${projectId}/documents/${folderId}`,
+//               targetUrl: `/admin/projects/${projectId}/documents/${folderId}?doc=${documentId}`,
+//             });
+
+//             emitNotification({
+//               id: savedNotification.id, // ⭐ REQUIRED FOR SOCKET
+//               userId: a.id,
+//               role: a.role,
+//               message: msg,
+//               notification_type: "uploaded",
+//               entity_type: "document",
+//               entity_id: documentId,
+//               target_url: savedNotification.target_url,
+//             });
+
+//             console.log("🔔 [NOTIFICATION] New version uploaded", {
+//               userId: a.id,
+//               version: nextVersion,
+//             });
+//           }
+//         } catch (e) {
+//           console.error("Notification error (new version upload):", e);
+//         }
+//       }
+
+//       /* ============================================================
+//    🔔 NOTIFICATION: REVIEW REQUEST (ADMIN / TECHSALES)
+// ============================================================ */
+//       if (reviewRequested) {
+//         try {
+//           const admins = await pool.query(
+//             `SELECT id FROM users WHERE role IN ('admin','techsales')`,
+//           );
+
+//           const msg = `Department ${req.user.email} submitted "${filename}" for review`;
+
+//           for (const a of admins.rows) {
+//             const savedNotification = await createNotification({
+//               userId: a.id,
+//               message: msg,
+//               notificationType: "review_required",
+//               entityType: "document",
+//               entityId: documentId,
+//               // targetUrl: `/admin/projects/${projectId}/documents/${folderId}`,
+//               targetUrl: `/admin/projects/${projectId}/documents/${folderId}?doc=${documentId}`,
+//             });
+
+//             emitNotification({
+//               id: savedNotification.id, // ⭐ CRITICAL
+//               userId: a.id,
+//               role: "admin",
+//               message: msg,
+//               notification_type: "review_required",
+//               entity_type: "document",
+//               entity_id: documentId,
+//               target_url: savedNotification.target_url,
+//             });
+
+//             console.log("🔔 [NOTIFICATION] Review request sent to admin", {
+//               adminId: a.id,
+//               message: msg,
+//             });
+//           }
+//         } catch (e) {
+//           console.error("Notification error (review upload):", e);
+//         }
+//       }
+
+//       /* ============================================================
+//    🔔 NOTIFICATION: DIRECT UPLOAD (CUSTOMERS)
+// ============================================================ */
+//       if (
+//         !reviewRequested &&
+//         req.user.role === "department" &&
+//         !isInternalFolder
+//       ) {
+//         try {
+//           const customers = await pool.query(
+//             `
+//       SELECT u.id
+//       FROM users u
+//       JOIN user_companies uc ON uc.user_id = u.id
+//       WHERE uc.company_id = (
+//         SELECT p.company_id
+//         FROM projects p
+//         WHERE p.id = $1
+//       )
+//       AND u.role IN ('customer','collaborator')
+
+//       `,
+//             [projectId],
+//           );
+
+//           const msg = `New document uploaded: "${filename}"`;
+
+//           for (const c of customers.rows) {
+//             const savedNotification = await createNotification({
+//               userId: c.id,
+//               message: msg,
+//               notificationType: "uploaded",
+//               entityType: "document",
+//               entityId: documentId,
+//               // targetUrl: `/projects/${projectId}/documents/${folderId}`,
+//               targetUrl: `/projects/${projectId}/documents/${folderId}?doc=${documentId}`,
+//             });
+
+//             emitNotification({
+//               id: savedNotification.id, // ⭐ CRITICAL
+//               userId: c.id,
+//               role: "customer",
+//               message: msg,
+//               notification_type: "uploaded",
+//               entity_type: "document",
+//               entity_id: documentId,
+//               target_url: savedNotification.target_url,
+//             });
+
+//             console.log("🔔 [NOTIFICATION] Direct upload sent to customer", {
+//               customerId: c.id,
+//               message: msg,
+//             });
+//           }
+//         } catch (e) {
+//           console.error("Notification error (direct upload):", e);
+//         }
+//       }
+
+//       /* ============================================================
+//    🔔 NOTIFICATION: DIRECT UPLOAD (ADMIN / TECHSALES)
+// ============================================================ */
+//       if (
+//         !reviewRequested &&
+//         req.user.role === "department" &&
+//         !isInternalFolder
+//       ) {
+//         try {
+//           const admins = await pool.query(
+//             `SELECT id, role FROM users WHERE role IN ('admin','techsales')`,
+//           );
+
+//           const msg = `New document uploaded: "${filename}"`;
+
+//           for (const a of admins.rows) {
+//             const savedNotification = await createNotification({
+//               userId: a.id,
+//               message: msg,
+//               notificationType: "uploaded",
+//               entityType: "document",
+//               entityId: documentId,
+//               // targetUrl: `/admin/projects/${projectId}/documents/${folderId}`,
+//               targetUrl: `/admin/projects/${projectId}/documents/${folderId}?doc=${documentId}`,
+//             });
+
+//             emitNotification({
+//               id: savedNotification.id, // ⭐ REQUIRED
+//               userId: a.id,
+//               role: a.role,
+//               message: msg,
+//               notification_type: "uploaded",
+//               entity_type: "document",
+//               entity_id: documentId,
+//               target_url: savedNotification.target_url,
+//             });
+
+//             console.log("🔔 [NOTIFICATION] Direct upload → admin/techsales", {
+//               userId: a.id,
+//               role: a.role,
+//             });
+//           }
+//         } catch (e) {
+//           console.error("Notification error (direct upload → admin):", e);
+//         }
+//       }
+
+//       /* ============================================================
+// 🔔 NOTIFICATION: CUSTOMER UPLOAD → ADMIN / TECHSALES / DEPARTMENT
+// ============================================================ */
+//       if (!reviewRequested && req.user.role === "customer") {
+//         try {
+//           // Admin + TechSales
+//           const admins = await pool.query(
+//             `SELECT id, role FROM users WHERE role IN ('admin','techsales')`,
+//           );
+
+//           // Departments linked to this company
+//           const departments = await pool.query(
+//             `
+//       SELECT u.id
+//       FROM users u
+//       JOIN departments d ON d.id = u.department_id
+//       JOIN department_customer_access dca
+//         ON dca.department_id = d.id
+//       WHERE dca.company_id = (
+//         SELECT company_id FROM projects WHERE id = $1
+//       )
+//       AND u.role = 'department'
+//       AND dca.deleted_at IS NULL
+//       `,
+//             [projectId],
+//           );
+
+//           const targets = [...admins.rows, ...departments.rows];
+//           const msg = `Customer uploaded document: "${filename}"`;
+
+//           for (const t of targets) {
+//             const savedNotification = await createNotification({
+//               userId: t.id,
+//               message: msg,
+//               notificationType: "uploaded",
+//               entityType: "document",
+//               entityId: documentId,
+//               // targetUrl: `/admin/projects/${projectId}/documents/${folderId}`,
+//               targetUrl: `/admin/projects/${projectId}/documents/${folderId}?doc=${documentId}`,
+//             });
+
+//             emitNotification({
+//               id: savedNotification.id,
+//               userId: t.id,
+//               role: t.role || "department",
+//               message: msg,
+//               notification_type: "uploaded",
+//               entity_type: "document",
+//               entity_id: documentId,
+//               target_url: savedNotification.target_url,
+//             });
+//           }
+//         } catch (e) {
+//           console.error("Notification error (customer upload):", e);
+//         }
+//       }
+
+//       /* ============================================================
+// 🔔 NOTIFICATION: ADMIN / TECHSALES UPLOAD → CUSTOMER / DEPARTMENT
+// ============================================================ */
+//       if (
+//         !reviewRequested &&
+//         ["admin", "techsales"].includes(req.user.role) &&
+//         !isInternalFolder
+//       ) {
+//         try {
+//           // Customers
+//           const customers = await pool.query(
+//             `
+//       SELECT u.id, u.role
+//       FROM users u
+//       JOIN user_companies uc ON uc.user_id = u.id
+//       WHERE uc.company_id = (
+//         SELECT company_id FROM projects WHERE id = $1
+//       )
+//       AND u.role IN ('customer','collaborator')
+
+//       `,
+//             [projectId],
+//           );
+
+//           // Departments
+//           const departments = await pool.query(
+//             `
+//       SELECT u.id
+//       FROM users u
+//       JOIN departments d ON d.id = u.department_id
+//       JOIN department_customer_access dca
+//         ON dca.department_id = d.id
+//       WHERE dca.company_id = (
+//         SELECT company_id FROM projects WHERE id = $1
+//       )
+//       AND u.role = 'department'
+//       AND dca.deleted_at IS NULL
+//       `,
+//             [projectId],
+//           );
+
+//           const targets = [...customers.rows, ...departments.rows];
+//           const msg = `New document uploaded: "${filename}"`;
+
+//           for (const t of targets) {
+//             const savedNotification = await createNotification({
+//               userId: t.id,
+//               message: msg,
+//               notificationType: "uploaded",
+//               entityType: "document",
+//               entityId: documentId,
+//               // targetUrl: `/projects/${projectId}/documents/${folderId}`,
+//               targetUrl: `/projects/${projectId}/documents/${folderId}?doc=${documentId}`,
+//             });
+
+//             emitNotification({
+//               id: savedNotification.id,
+//               userId: t.id,
+//               role: t.role || "department",
+//               message: msg,
+//               notification_type: "uploaded",
+//               entity_type: "document",
+//               entity_id: documentId,
+//               target_url: savedNotification.target_url,
+//             });
+//           }
+//         } catch (e) {
+//           console.error("Notification error (admin upload):", e);
+//         }
+//       }
+
+//       /* ------------------------------------------------------------------
+//        📧 NON-BLOCKING EMAIL NOTIFICATIONS
+//        - If reviewRequested => notify admin/techsales only (queue)
+//        - Else => notify customers as before
+//     ------------------------------------------------------------------ */
+//       setTimeout(async () => {
+//         try {
+//           const meta = await pool.query(
+//             `
+//           SELECT
+//             p.name AS project_name,
+//             f.name AS folder_name,
+//             p.company_id,
+//             c.name AS company_name
+//           FROM folders f
+//           JOIN projects p ON p.id = f.project_id
+//           JOIN companies c ON c.id = p.company_id
+//           WHERE f.id = $1
+//           `,
+//             [folderId],
+//           );
+
+//           if (meta.rowCount === 0) return;
+
+//           const { project_name, folder_name, company_id, company_name } =
+//             meta.rows[0];
+
+//           if (reviewRequested) {
+//             // Notify admin + techsales users only about a new item for review
+//             const admins = await pool.query(
+//               `SELECT email, id FROM users WHERE role IN ('admin','techsales')`,
+//             );
+
+//             for (const a of admins.rows) {
+//               try {
+//                 // We'll use a small dedicated review-email util
+//                 if (typeof sendFileReviewRequestEmail === "function") {
+//                   await sendFileReviewRequestEmail({
+//                     toEmail: a.email,
+//                     fileName: filename,
+//                     folderName: folder_name,
+//                     projectName: project_name,
+//                     submittedBy: req.user.email,
+//                   });
+//                 }
+
+//                 await insertEmailLog({
+//                   customer_id: null,
+//                   email: a.email,
+//                   subject: `File pending review: ${filename}`,
+//                   body: null,
+//                   status: "sent",
+//                   error: null,
+//                 });
+//               } catch (err) {
+//                 await insertEmailLog({
+//                   customer_id: null,
+//                   email: a.email,
+//                   subject: `File pending review: ${filename}`,
+//                   body: null,
+//                   status: "error",
+//                   error: err.message,
+//                 });
+//               }
+//             }
+//           } else if (!isInternalFolder) {
+//             // ✅ Notify ONLY customers when folder is customer-visible
+//             const users = await pool.query(
+//               `
+//     SELECT u.email
+//     FROM users u
+//     JOIN user_companies uc ON uc.user_id = u.id
+//     WHERE uc.company_id = $1
+//       AND u.role IN ('customer','collaborator')
+
+//     `,
+//               [company_id],
+//             );
+
+//             for (const user of users.rows) {
+//               try {
+//                 const emailResp = await sendFileUploadedEmail({
+//                   toEmail: user.email,
+//                   fileName: filename,
+//                   folderName: folder_name,
+//                   projectName: project_name,
+//                   companyName: company_name,
+//                 });
+
+//                 await insertEmailLog({
+//                   customer_id: null,
+//                   email: user.email,
+//                   subject: `File Uploaded: ${filename}`,
+//                   body: JSON.stringify(emailResp),
+//                   status: "sent",
+//                   error: null,
+//                 });
+//               } catch (err) {
+//                 await insertEmailLog({
+//                   customer_id: null,
+//                   email: user.email,
+//                   subject: `File Uploaded: ${filename}`,
+//                   body: null,
+//                   status: "error",
+//                   error: err.message,
+//                 });
+//               }
+//             }
+//           }
+//         } catch (err) {
+//           console.error("Background Email Error:", err);
+//         }
+//       }, 0);
+
+//       /* ------------------------------------------------------------------
+//        ✅ SUCCESS RESPONSE
+//     ------------------------------------------------------------------ */
+//       // return res.json({
+//       //   message: `Uploaded version ${nextVersion}`,
+//       //   documentId,
+//       //   versionNumber: nextVersion,
+//       //   version: versionRes.rows[0],
+//       //   reviewRequested,
+//       // });
+//       results.push({
+//         filename,
+//         message: `Uploaded version ${nextVersion}`,
+//         documentId,
+//         versionNumber: nextVersion,
+//         version: versionRes.rows[0],
+//         reviewRequested,
+//       });
+
+//       // } catch (err) {
+//       //   await client.query("ROLLBACK");
+//       //   console.error("Upload Document Error:", err);
+//       //   return res.status(500).json({ message: "Server error" });
+//       // } finally {
+//       //   client.release();
+//       // }
+//     } catch (err) {
+//       await client.query("ROLLBACK");
+//       console.error("Upload Document Error:", err);
+
+//       results.push({
+//         filename,
+//         status: "failed",
+//         error: err.message,
+//       });
+//     } finally {
+//       client.release();
+//     }
+//   } // 👈 closes: for (const file of uploadedFiles)
+
+//   // ✅ FINAL RESPONSE — ADD HERE
+//   return res.json(
+//     results.length === 1
+//       ? results[0] // exact same response as before
+//       : { message: "Multiple files uploaded", results },
+//   );
+// };
+
 export const uploadDocument = async (req, res) => {
-  // const { projectId, folderId, title, description, comment } = req.body;
   const { projectId, folderId, title, description } = req.body;
 
-  // Explicitly parse reviewRequested (front-end sends "true"/"false" or boolean)
-  // ===========================================================
-  // REVIEW LOGIC — ONLY DEPARTMENT CAN TRIGGER REVIEW FLOW
-  // ===========================================================
   let reviewRequested =
     req.body.reviewRequested === true ||
     req.body.reviewRequested === "true" ||
     req.body.reviewRequested === "1";
 
-  // 🚫 FORCE DISABLE FOR ADMIN / TECHSALES / CUSTOMER
   if (req.user.role !== "department") {
     reviewRequested = false;
   }
 
-  // 🔒 ROLE-BASED UPLOAD PERMISSION CHECK (unchanged)
   if (req.user.role === "customer" || req.user.role === "collaborator") {
     const permRes = await pool.query(
       `
@@ -99,19 +924,16 @@ export const uploadDocument = async (req, res) => {
     }
   }
 
-  // ============================================================
-  // 🔒 LOAD FOLDER VISIBILITY (FOR NOTIFICATION GUARDS)
-  // ============================================================
   const folderRes = await pool.query(
     `
-  SELECT
-    visibility,
-    customer_can_see_folder,
-    department_can_see_folder
-  FROM folders
-  WHERE id = $1
-    AND deleted_at IS NULL
-  `,
+    SELECT
+      visibility,
+      customer_can_see_folder,
+      department_can_see_folder
+    FROM folders
+    WHERE id = $1
+      AND deleted_at IS NULL
+    `,
     [folderId],
   );
 
@@ -121,51 +943,28 @@ export const uploadDocument = async (req, res) => {
 
   const folder = folderRes.rows[0];
 
-  // 🚫 INTERNAL / ADMIN-ONLY FOLDER
   const isInternalFolder =
     folder.visibility === "private" || folder.customer_can_see_folder === false;
 
-  // 🔍 DEBUG: folder visibility decision (DEV ONLY)
-  if (process.env.NODE_ENV !== "production") {
-    console.log("📂 FOLDER VISIBILITY CHECK", {
-      folderId,
-      visibility: folder.visibility,
-      customer_can_see_folder: folder.customer_can_see_folder,
-      isInternalFolder,
-    });
-  }
-
-  // 🔒 File validation
-  // if (!req.file) {
-  //   return res.status(400).json({ message: "No file uploaded" });
-  // }
-
-  // 🔒 File validation (single OR multiple)
   const uploadedFiles = req.files || (req.file ? [req.file] : []);
 
   if (uploadedFiles.length === 0) {
     return res.status(400).json({ message: "No file uploaded" });
   }
 
-  const MAX_VIDEO_SIZE = 250 * 1024 * 1024; // 250 MB
-  const MAX_OTHER_SIZE = 100 * 1024 * 1024; // 100 MB
+  const MAX_VIDEO_SIZE = 5 * 1024 * 1024 * 1024;
+  const MAX_OTHER_SIZE = 5 * 1024 * 1024 * 1024;
 
-  // ============================================================
-  // 🔒 UPLOAD SIZE GUARD (NEW — NO EXISTING LOGIC TOUCHED)
-  // ============================================================
   for (const file of uploadedFiles) {
     const isVideo = file.mimetype?.startsWith("video/");
     const maxAllowedSize = isVideo ? MAX_VIDEO_SIZE : MAX_OTHER_SIZE;
 
     if (file.size > maxAllowedSize) {
       try {
-        // Delete the oversized file immediately
-        if (file.path && fs.existsSync(file.path)) {
-          fs.unlinkSync(file.path);
+        if (file.path) {
+          await fs.promises.unlink(file.path);
         }
-      } catch (e) {
-        console.error("Failed to cleanup oversized upload:", e.message);
-      }
+      } catch {}
 
       return res.status(400).json({
         code: "FILE_TOO_LARGE",
@@ -179,690 +978,473 @@ export const uploadDocument = async (req, res) => {
   if (!projectId || !folderId) {
     return res.status(400).json({ message: "projectId & folderId required" });
   }
+
   const results = [];
+  const client = await pool.connect();
 
-  // const filename = req.file.originalname;
-  // const extractedTitle = filename.replace(/\.[^/.]+$/, "");
+  try {
+    for (const file of uploadedFiles) {
+      const filename = file.originalname;
+      const extractedTitle = filename.replace(/\.[^/.]+$/, "");
 
-  // const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
 
-  // try {
-  //   await client.query("BEGIN");
+        const recycled = await client.query(
+          `
+          SELECT d.id
+          FROM documents d
+          JOIN document_versions dv ON dv.document_id = d.id
+          WHERE d.folder_id = $1
+            AND dv.filename = $2
+            AND d.deleted_at IS NOT NULL
+          LIMIT 1
+          `,
+          [folderId, filename],
+        );
 
-  for (const file of uploadedFiles) {
-    const filename = file.originalname;
-    const extractedTitle = filename.replace(/\.[^/.]+$/, "");
+        if (recycled.rowCount > 0) {
+          await client.query("ROLLBACK");
 
-    const client = await pool.connect();
+          results.push({
+            filename,
+            status: "failed",
+            error: "FILE_IN_RECYCLE_BIN",
+          });
 
-    try {
-      await client.query("BEGIN");
+          continue;
+        }
 
-      /* ------------------------------------------------------------------
-       🚫 BLOCK UPLOAD IF SAME FILE EXISTS IN RECYCLE BIN
-    ------------------------------------------------------------------ */
-      const recycled = await client.query(
-        `
-      SELECT d.id
-      FROM documents d
-      JOIN document_versions dv ON dv.document_id = d.id
-      WHERE d.folder_id = $1
-        AND dv.filename = $2
-        AND d.deleted_at IS NOT NULL
-      LIMIT 1
-      `,
-        [folderId, filename],
-      );
+        const existing = await client.query(
+          `
+          SELECT d.id, d.current_version
+          FROM documents d
+          JOIN document_versions dv ON dv.document_id = d.id
+          WHERE d.folder_id = $1
+            AND dv.filename = $2
+            AND d.deleted_at IS NULL
+          ORDER BY d.created_at DESC
+          LIMIT 1
+          `,
+          [folderId, filename],
+        );
 
-      // if (recycled.rowCount > 0) {
-      //   await client.query("ROLLBACK");
-      //   return res.status(409).json({
-      //     code: "FILE_IN_RECYCLE_BIN",
-      //     message:
-      //       "Upload failed. A file with the same name exists in the Recycle Bin. Please restore it before uploading again.",
-      //   });
-      // }
+        let documentId;
+        let nextVersion;
 
-      if (recycled.rowCount > 0) {
+        if (existing.rowCount > 0) {
+          documentId = existing.rows[0].id;
+          nextVersion = existing.rows[0].current_version + 1;
+
+          await client.query(
+            `
+            UPDATE documents
+            SET current_version = $2
+            WHERE id = $1
+            `,
+            [documentId, nextVersion],
+          );
+        } else {
+          const newDoc = await client.query(
+            `
+            INSERT INTO documents
+            (project_id, folder_id, title, description, current_version,
+             can_download, created_by, created_by_role, review_requested, review_status)
+            VALUES ($1,$2,$3,$4,1,true,$5,$6,$7,$8)
+            RETURNING id
+            `,
+            [
+              projectId,
+              folderId,
+              extractedTitle,
+              description || null,
+              req.user.id,
+              req.user.role,
+              reviewRequested,
+              reviewRequested ? "pending" : "approved",
+            ],
+          );
+
+          documentId = newDoc.rows[0].id;
+          nextVersion = 1;
+        }
+
+        if (existing.rowCount > 0 && reviewRequested) {
+          await client.query(
+            `
+            UPDATE documents
+            SET review_requested = true,
+                review_status = 'pending'
+            WHERE id = $1
+            `,
+            [documentId],
+          );
+        }
+
+        const relativePath = path.relative(
+          path.join(process.cwd(), "uploads"),
+          file.path,
+        );
+
+        const normalizedPath = relativePath.replace(/\\/g, "/");
+        const filePath = `/uploads/${normalizedPath}`;
+
+        let changeLog = null;
+        if (req.body.changeLog) {
+          try {
+            changeLog = JSON.parse(req.body.changeLog);
+          } catch {
+            changeLog = null;
+          }
+        }
+
+        const versionRes = await client.query(
+          `
+          INSERT INTO document_versions
+          (document_id, file_path, filename, original_filename,
+           mimetype, size, version_number, uploaded_by, notes, change_log)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+          RETURNING *
+          `,
+          [
+            documentId,
+            filePath,
+            filename,
+            file.originalname,
+            file.mimetype,
+            file.size,
+            nextVersion,
+            req.user.id,
+            null,
+            changeLog,
+          ],
+        );
+
+        if (reviewRequested) {
+          await client.query(
+            `
+            INSERT INTO document_approvals
+            (document_id, version_id, approved_by, action, comment, created_at)
+            VALUES ($1, $2, NULL, 'submitted', NULL, NOW())
+            `,
+            [documentId, versionRes.rows[0].id],
+          );
+        }
+
+        await client.query("COMMIT");
+
+        results.push({
+          filename,
+          message: `Uploaded version ${nextVersion}`,
+          documentId,
+          versionNumber: nextVersion,
+          version: versionRes.rows[0],
+          reviewRequested,
+        });
+
+        setImmediate(async () => {
+          try {
+            if (
+              existing.rowCount > 0 &&
+              req.user.role === "department" &&
+              !reviewRequested
+            ) {
+              try {
+                const admins = await pool.query(
+                  `SELECT id, role FROM users WHERE role IN ('admin','techsales')`,
+                );
+
+                const msg = `New version (v${nextVersion}) uploaded for "${filename}"`;
+
+                await Promise.all(
+                  admins.rows.map(async (a) => {
+                    const savedNotification = await createNotification({
+                      userId: a.id,
+                      message: msg,
+                      notificationType: "uploaded",
+                      entityType: "document",
+                      entityId: documentId,
+                      targetUrl: `/admin/projects/${projectId}/documents/${folderId}?doc=${documentId}`,
+                    });
+
+                    emitNotification({
+                      id: savedNotification.id,
+                      userId: a.id,
+                      role: a.role,
+                      message: msg,
+                      notification_type: "uploaded",
+                      entity_type: "document",
+                      entity_id: documentId,
+                      target_url: savedNotification.target_url,
+                    });
+                  }),
+                );
+              } catch (e) {
+                console.error("Notification error (new version upload):", e);
+              }
+            }
+
+            if (reviewRequested) {
+              try {
+                const admins = await pool.query(
+                  `SELECT id FROM users WHERE role IN ('admin','techsales')`,
+                );
+
+                const msg = `Department ${req.user.email} submitted "${filename}" for review`;
+
+                await Promise.all(
+                  admins.rows.map(async (a) => {
+                    const savedNotification = await createNotification({
+                      userId: a.id,
+                      message: msg,
+                      notificationType: "uploaded",
+                      entityType: "document",
+                      entityId: documentId,
+                      targetUrl: `/admin/projects/${projectId}/documents/${folderId}?doc=${documentId}`,
+                    });
+
+                    emitNotification({
+                      id: savedNotification.id,
+                      userId: a.id,
+                      role: "admin",
+                      message: msg,
+                      notification_type: "uploaded",
+                      entity_type: "document",
+                      entity_id: documentId,
+                      target_url: savedNotification.target_url,
+                    });
+                  }),
+                );
+              } catch (e) {
+                console.error("Notification error (review upload):", e);
+              }
+            }
+
+            if (
+              !reviewRequested &&
+              req.user.role === "department" &&
+              !isInternalFolder
+            ) {
+              try {
+                const customers = await pool.query(
+                  `
+                  SELECT u.id
+                  FROM users u
+                  JOIN user_companies uc ON uc.user_id = u.id
+                  WHERE uc.company_id = (
+                    SELECT p.company_id
+                    FROM projects p
+                    WHERE p.id = $1
+                  )
+                  AND u.role IN ('customer','collaborator')
+                  `,
+                  [projectId],
+                );
+
+                const msg = `New document uploaded: "${filename}"`;
+
+                for (const c of customers.rows) {
+                  const savedNotification = await createNotification({
+                    userId: c.id,
+                    message: msg,
+                    notificationType: "uploaded",
+                    entityType: "document",
+                    entityId: documentId,
+                    targetUrl: `/projects/${projectId}/documents/${folderId}?doc=${documentId}`,
+                  });
+
+                  emitNotification({
+                    id: savedNotification.id,
+                    userId: c.id,
+                    role: "customer",
+                    message: msg,
+                    notification_type: "uploaded",
+                    entity_type: "document",
+                    entity_id: documentId,
+                    target_url: savedNotification.target_url,
+                  });
+                }
+              } catch (e) {
+                console.error("Notification error (direct upload):", e);
+              }
+            }
+
+            if (
+              !reviewRequested &&
+              req.user.role === "department" &&
+              !isInternalFolder
+            ) {
+              try {
+                const admins = await pool.query(
+                  `SELECT id, role FROM users WHERE role IN ('admin','techsales')`,
+                );
+
+                const msg = `New document uploaded: "${filename}"`;
+
+                await Promise.all(
+                  admins.rows.map(async (a) => {
+                    const savedNotification = await createNotification({
+                      userId: a.id,
+                      message: msg,
+                      notificationType: "uploaded",
+                      entityType: "document",
+                      entityId: documentId,
+                      targetUrl: `/admin/projects/${projectId}/documents/${folderId}?doc=${documentId}`,
+                    });
+
+                    emitNotification({
+                      id: savedNotification.id,
+                      userId: a.id,
+                      role: a.role,
+                      message: msg,
+                      notification_type: "uploaded",
+                      entity_type: "document",
+                      entity_id: documentId,
+                      target_url: savedNotification.target_url,
+                    });
+                  }),
+                );
+              } catch (e) {
+                console.error("Notification error (direct upload → admin):", e);
+              }
+            }
+
+            if (!reviewRequested && req.user.role === "customer") {
+              try {
+                const admins = await pool.query(
+                  `SELECT id, role FROM users WHERE role IN ('admin','techsales')`,
+                );
+
+                const departments = await pool.query(
+                  `
+                  SELECT u.id
+                  FROM users u
+                  JOIN departments d ON d.id = u.department_id
+                  JOIN department_customer_access dca
+                    ON dca.department_id = d.id
+                  WHERE dca.company_id = (
+                    SELECT company_id FROM projects WHERE id = $1
+                  )
+                  AND u.role = 'department'
+                  AND dca.deleted_at IS NULL
+                  `,
+                  [projectId],
+                );
+
+                const targets = [...admins.rows, ...departments.rows];
+                const msg = `Customer uploaded document: "${filename}"`;
+
+                for (const t of targets) {
+                  const savedNotification = await createNotification({
+                    userId: t.id,
+                    message: msg,
+                    notificationType: "uploaded",
+                    entityType: "document",
+                    entityId: documentId,
+                    targetUrl: `/admin/projects/${projectId}/documents/${folderId}?doc=${documentId}`,
+                  });
+
+                  emitNotification({
+                    id: savedNotification.id,
+                    userId: t.id,
+                    role: t.role || "department",
+                    message: msg,
+                    notification_type: "uploaded",
+                    entity_type: "document",
+                    entity_id: documentId,
+                    target_url: savedNotification.target_url,
+                  });
+                }
+              } catch (e) {
+                console.error("Notification error (customer upload):", e);
+              }
+            }
+
+            if (
+              !reviewRequested &&
+              ["admin", "techsales"].includes(req.user.role) &&
+              !isInternalFolder
+            ) {
+              try {
+                const customers = await pool.query(
+                  `
+                  SELECT u.id, u.role
+                  FROM users u
+                  JOIN user_companies uc ON uc.user_id = u.id
+                  WHERE uc.company_id = (
+                    SELECT company_id FROM projects WHERE id = $1
+                  )
+                  AND u.role IN ('customer','collaborator')
+                  `,
+                  [projectId],
+                );
+
+                const departments = await pool.query(
+                  `
+                  SELECT u.id
+                  FROM users u
+                  JOIN departments d ON d.id = u.department_id
+                  JOIN department_customer_access dca
+                    ON dca.department_id = d.id
+                  WHERE dca.company_id = (
+                    SELECT company_id FROM projects WHERE id = $1
+                  )
+                  AND u.role = 'department'
+                  AND dca.deleted_at IS NULL
+                  `,
+                  [projectId],
+                );
+
+                const targets = [...customers.rows, ...departments.rows];
+                const msg = `New document uploaded: "${filename}"`;
+
+                for (const t of targets) {
+                  const savedNotification = await createNotification({
+                    userId: t.id,
+                    message: msg,
+                    notificationType: "uploaded",
+                    entityType: "document",
+                    entityId: documentId,
+                    targetUrl: `/projects/${projectId}/documents/${folderId}?doc=${documentId}`,
+                  });
+
+                  emitNotification({
+                    id: savedNotification.id,
+                    userId: t.id,
+                    role: t.role || "department",
+                    message: msg,
+                    notification_type: "uploaded",
+                    entity_type: "document",
+                    entity_id: documentId,
+                    target_url: savedNotification.target_url,
+                  });
+                }
+              } catch (e) {
+                console.error("Notification error (admin upload):", e);
+              }
+            }
+          } catch (bgErr) {
+            console.error("Background task error:", bgErr);
+          }
+        });
+      } catch (err) {
         await client.query("ROLLBACK");
+        console.error("Upload Document Error:", err);
 
         results.push({
           filename,
           status: "failed",
-          error: "FILE_IN_RECYCLE_BIN",
+          error: err.message,
         });
-
-        continue; // ⬅️ IMPORTANT: move to next file
       }
-
-      /* ------------------------------------------------------------------
-       STEP 1 — VERSIONING (same filename → version++)
-    ------------------------------------------------------------------ */
-      const existing = await client.query(
-        `
-      SELECT d.id, d.current_version
-      FROM documents d
-      JOIN document_versions dv ON dv.document_id = d.id
-      WHERE d.folder_id = $1
-        AND dv.filename = $2
-        AND d.deleted_at IS NULL
-      ORDER BY d.created_at DESC
-      LIMIT 1
-      `,
-        [folderId, filename],
-      );
-
-      let documentId;
-      let nextVersion;
-
-      if (existing.rowCount > 0) {
-        documentId = existing.rows[0].id;
-        nextVersion = existing.rows[0].current_version + 1;
-
-        await client.query(
-          `
-        UPDATE documents
-        SET current_version = $2
-        WHERE id = $1
-        `,
-          [documentId, nextVersion],
-        );
-      } else {
-        const newDoc = await client.query(
-          `
-        INSERT INTO documents
-        (project_id, folder_id, title, description, current_version,
-         can_download, created_by, created_by_role, review_requested, review_status)
-        VALUES ($1,$2,$3,$4,1,true,$5,$6,$7,$8)
-        RETURNING id
-        `,
-          [
-            projectId,
-            folderId,
-            extractedTitle,
-            description || null,
-            req.user.id,
-            req.user.role,
-            reviewRequested, // review_requested
-            reviewRequested ? "pending" : "approved",
-            // review_status
-          ],
-        );
-
-        documentId = newDoc.rows[0].id;
-        nextVersion = 1;
-      }
-
-      /* If this was an existing document (we updated current_version),
-       we still must ensure review flag/status is set if requested. */
-      if (existing.rowCount > 0 && reviewRequested) {
-        await client.query(
-          `
-        UPDATE documents
-        SET review_requested = true,
-            review_status = 'pending'
-        WHERE id = $1
-        `,
-          [documentId],
-        );
-      }
-
-      /* ------------------------------------------------------------------
-       STEP 2 — INSERT DOCUMENT VERSION
-    ------------------------------------------------------------------ */
-      // file.path = uploads/DD-MM-YYYY/filename.ext
-      // const normalizedPath = file.path.replace(/\\/g, "/"); // Windows safe (vedio not played)
-      // const filePath = `/${normalizedPath}`;
-
-      // file.path example:
-      // F:\PM DASHBOARD MICROLOGIC\...\backend\uploads\11-02-2026\video.mp4
-
-      const relativePath = path.relative(
-        path.join(process.cwd(), "uploads"),
-        file.path,
-      );
-
-      // Now relativePath = 11-02-2026/video.mp4
-
-      const normalizedPath = relativePath.replace(/\\/g, "/");
-
-      const filePath = `/uploads/${normalizedPath}`;
-
-      // Final result:
-      // /uploads/11-02-2026/video.mp4
-
-      let changeLog = null;
-
-      if (req.body.changeLog) {
-        try {
-          changeLog = JSON.parse(req.body.changeLog);
-        } catch (err) {
-          changeLog = null; // prevent crash for invalid JSON
-        }
-      }
-
-      const versionRes = await client.query(
-        `
-      INSERT INTO document_versions
-      (document_id, file_path, filename, original_filename,
-       mimetype, size, version_number, uploaded_by, notes, change_log)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-      RETURNING *
-      `,
-        [
-          documentId,
-          filePath,
-          filename,
-          file.originalname,
-          file.mimetype,
-          file.size,
-          nextVersion,
-          req.user.id,
-          null,
-          changeLog,
-        ],
-      );
-
-      /* ------------------------------------------------------------------
-       LOG a submission row in document_approvals when reviewRequested
-       (action = 'submitted') — helps admins see queue and preserves history
-    ------------------------------------------------------------------ */
-      if (reviewRequested) {
-        await client.query(
-          `
-INSERT INTO document_approvals
-(document_id, version_id, approved_by, action, comment, created_at)
-VALUES ($1, $2, NULL, 'submitted', NULL, NOW())
-
-        `,
-          [documentId, versionRes.rows[0].id],
-        );
-      }
-
-      await client.query("COMMIT");
-
-      /* ============================================================
-   🔔 NOTIFICATION: NEW VERSION UPLOADED (ADMIN / TECHSALES)
-============================================================ */
-      if (
-        existing.rowCount > 0 &&
-        req.user.role === "department" &&
-        !reviewRequested
-      ) {
-        try {
-          const admins = await pool.query(
-            `SELECT id, role FROM users WHERE role IN ('admin','techsales')`,
-          );
-
-          const msg = `New version (v${nextVersion}) uploaded for "${filename}"`;
-
-          for (const a of admins.rows) {
-            const savedNotification = await createNotification({
-              userId: a.id,
-              message: msg,
-              notificationType: "uploaded",
-              entityType: "document",
-              entityId: documentId,
-              // targetUrl: `/admin/projects/${projectId}/documents/${folderId}`,
-              targetUrl: `/admin/projects/${projectId}/documents/${folderId}?doc=${documentId}`,
-            });
-
-            emitNotification({
-              id: savedNotification.id, // ⭐ REQUIRED FOR SOCKET
-              userId: a.id,
-              role: a.role,
-              message: msg,
-              notification_type: "uploaded",
-              entity_type: "document",
-              entity_id: documentId,
-              target_url: savedNotification.target_url,
-            });
-
-            console.log("🔔 [NOTIFICATION] New version uploaded", {
-              userId: a.id,
-              version: nextVersion,
-            });
-          }
-        } catch (e) {
-          console.error("Notification error (new version upload):", e);
-        }
-      }
-
-      /* ============================================================
-   🔔 NOTIFICATION: REVIEW REQUEST (ADMIN / TECHSALES)
-============================================================ */
-      if (reviewRequested) {
-        try {
-          const admins = await pool.query(
-            `SELECT id FROM users WHERE role IN ('admin','techsales')`,
-          );
-
-          const msg = `Department ${req.user.email} submitted "${filename}" for review`;
-
-          for (const a of admins.rows) {
-            const savedNotification = await createNotification({
-              userId: a.id,
-              message: msg,
-              notificationType: "review_required",
-              entityType: "document",
-              entityId: documentId,
-              // targetUrl: `/admin/projects/${projectId}/documents/${folderId}`,
-              targetUrl: `/admin/projects/${projectId}/documents/${folderId}?doc=${documentId}`,
-            });
-
-            emitNotification({
-              id: savedNotification.id, // ⭐ CRITICAL
-              userId: a.id,
-              role: "admin",
-              message: msg,
-              notification_type: "review_required",
-              entity_type: "document",
-              entity_id: documentId,
-              target_url: savedNotification.target_url,
-            });
-
-            console.log("🔔 [NOTIFICATION] Review request sent to admin", {
-              adminId: a.id,
-              message: msg,
-            });
-          }
-        } catch (e) {
-          console.error("Notification error (review upload):", e);
-        }
-      }
-
-      /* ============================================================
-   🔔 NOTIFICATION: DIRECT UPLOAD (CUSTOMERS)
-============================================================ */
-      if (
-        !reviewRequested &&
-        req.user.role === "department" &&
-        !isInternalFolder
-      ) {
-        try {
-          const customers = await pool.query(
-            `
-      SELECT u.id
-      FROM users u
-      JOIN user_companies uc ON uc.user_id = u.id
-      WHERE uc.company_id = (
-        SELECT p.company_id
-        FROM projects p
-        WHERE p.id = $1
-      )
-      AND u.role IN ('customer','collaborator')
-
-      `,
-            [projectId],
-          );
-
-          const msg = `New document uploaded: "${filename}"`;
-
-          for (const c of customers.rows) {
-            const savedNotification = await createNotification({
-              userId: c.id,
-              message: msg,
-              notificationType: "uploaded",
-              entityType: "document",
-              entityId: documentId,
-              // targetUrl: `/projects/${projectId}/documents/${folderId}`,
-              targetUrl: `/projects/${projectId}/documents/${folderId}?doc=${documentId}`,
-            });
-
-            emitNotification({
-              id: savedNotification.id, // ⭐ CRITICAL
-              userId: c.id,
-              role: "customer",
-              message: msg,
-              notification_type: "uploaded",
-              entity_type: "document",
-              entity_id: documentId,
-              target_url: savedNotification.target_url,
-            });
-
-            console.log("🔔 [NOTIFICATION] Direct upload sent to customer", {
-              customerId: c.id,
-              message: msg,
-            });
-          }
-        } catch (e) {
-          console.error("Notification error (direct upload):", e);
-        }
-      }
-
-      /* ============================================================
-   🔔 NOTIFICATION: DIRECT UPLOAD (ADMIN / TECHSALES)
-============================================================ */
-      if (
-        !reviewRequested &&
-        req.user.role === "department" &&
-        !isInternalFolder
-      ) {
-        try {
-          const admins = await pool.query(
-            `SELECT id, role FROM users WHERE role IN ('admin','techsales')`,
-          );
-
-          const msg = `New document uploaded: "${filename}"`;
-
-          for (const a of admins.rows) {
-            const savedNotification = await createNotification({
-              userId: a.id,
-              message: msg,
-              notificationType: "uploaded",
-              entityType: "document",
-              entityId: documentId,
-              // targetUrl: `/admin/projects/${projectId}/documents/${folderId}`,
-              targetUrl: `/admin/projects/${projectId}/documents/${folderId}?doc=${documentId}`,
-            });
-
-            emitNotification({
-              id: savedNotification.id, // ⭐ REQUIRED
-              userId: a.id,
-              role: a.role,
-              message: msg,
-              notification_type: "uploaded",
-              entity_type: "document",
-              entity_id: documentId,
-              target_url: savedNotification.target_url,
-            });
-
-            console.log("🔔 [NOTIFICATION] Direct upload → admin/techsales", {
-              userId: a.id,
-              role: a.role,
-            });
-          }
-        } catch (e) {
-          console.error("Notification error (direct upload → admin):", e);
-        }
-      }
-
-      /* ============================================================
-🔔 NOTIFICATION: CUSTOMER UPLOAD → ADMIN / TECHSALES / DEPARTMENT
-============================================================ */
-      if (!reviewRequested && req.user.role === "customer") {
-        try {
-          // Admin + TechSales
-          const admins = await pool.query(
-            `SELECT id, role FROM users WHERE role IN ('admin','techsales')`,
-          );
-
-          // Departments linked to this company
-          const departments = await pool.query(
-            `
-      SELECT u.id
-      FROM users u
-      JOIN departments d ON d.id = u.department_id
-      JOIN department_customer_access dca
-        ON dca.department_id = d.id
-      WHERE dca.company_id = (
-        SELECT company_id FROM projects WHERE id = $1
-      )
-      AND u.role = 'department'
-      AND dca.deleted_at IS NULL
-      `,
-            [projectId],
-          );
-
-          const targets = [...admins.rows, ...departments.rows];
-          const msg = `Customer uploaded document: "${filename}"`;
-
-          for (const t of targets) {
-            const savedNotification = await createNotification({
-              userId: t.id,
-              message: msg,
-              notificationType: "uploaded",
-              entityType: "document",
-              entityId: documentId,
-              // targetUrl: `/admin/projects/${projectId}/documents/${folderId}`,
-              targetUrl: `/admin/projects/${projectId}/documents/${folderId}?doc=${documentId}`,
-            });
-
-            emitNotification({
-              id: savedNotification.id,
-              userId: t.id,
-              role: t.role || "department",
-              message: msg,
-              notification_type: "uploaded",
-              entity_type: "document",
-              entity_id: documentId,
-              target_url: savedNotification.target_url,
-            });
-          }
-        } catch (e) {
-          console.error("Notification error (customer upload):", e);
-        }
-      }
-
-      /* ============================================================
-🔔 NOTIFICATION: ADMIN / TECHSALES UPLOAD → CUSTOMER / DEPARTMENT
-============================================================ */
-      if (
-        !reviewRequested &&
-        ["admin", "techsales"].includes(req.user.role) &&
-        !isInternalFolder
-      ) {
-        try {
-          // Customers
-          const customers = await pool.query(
-            `
-      SELECT u.id, u.role
-      FROM users u
-      JOIN user_companies uc ON uc.user_id = u.id
-      WHERE uc.company_id = (
-        SELECT company_id FROM projects WHERE id = $1
-      )
-      AND u.role IN ('customer','collaborator')
-
-      `,
-            [projectId],
-          );
-
-          // Departments
-          const departments = await pool.query(
-            `
-      SELECT u.id
-      FROM users u
-      JOIN departments d ON d.id = u.department_id
-      JOIN department_customer_access dca
-        ON dca.department_id = d.id
-      WHERE dca.company_id = (
-        SELECT company_id FROM projects WHERE id = $1
-      )
-      AND u.role = 'department'
-      AND dca.deleted_at IS NULL
-      `,
-            [projectId],
-          );
-
-          const targets = [...customers.rows, ...departments.rows];
-          const msg = `New document uploaded: "${filename}"`;
-
-          for (const t of targets) {
-            const savedNotification = await createNotification({
-              userId: t.id,
-              message: msg,
-              notificationType: "uploaded",
-              entityType: "document",
-              entityId: documentId,
-              // targetUrl: `/projects/${projectId}/documents/${folderId}`,
-              targetUrl: `/projects/${projectId}/documents/${folderId}?doc=${documentId}`,
-            });
-
-            emitNotification({
-              id: savedNotification.id,
-              userId: t.id,
-              role: t.role || "department",
-              message: msg,
-              notification_type: "uploaded",
-              entity_type: "document",
-              entity_id: documentId,
-              target_url: savedNotification.target_url,
-            });
-          }
-        } catch (e) {
-          console.error("Notification error (admin upload):", e);
-        }
-      }
-
-      /* ------------------------------------------------------------------
-       📧 NON-BLOCKING EMAIL NOTIFICATIONS
-       - If reviewRequested => notify admin/techsales only (queue)
-       - Else => notify customers as before
-    ------------------------------------------------------------------ */
-      setTimeout(async () => {
-        try {
-          const meta = await pool.query(
-            `
-          SELECT
-            p.name AS project_name,
-            f.name AS folder_name,
-            p.company_id,
-            c.name AS company_name
-          FROM folders f
-          JOIN projects p ON p.id = f.project_id
-          JOIN companies c ON c.id = p.company_id
-          WHERE f.id = $1
-          `,
-            [folderId],
-          );
-
-          if (meta.rowCount === 0) return;
-
-          const { project_name, folder_name, company_id, company_name } =
-            meta.rows[0];
-
-          if (reviewRequested) {
-            // Notify admin + techsales users only about a new item for review
-            const admins = await pool.query(
-              `SELECT email, id FROM users WHERE role IN ('admin','techsales')`,
-            );
-
-            for (const a of admins.rows) {
-              try {
-                // We'll use a small dedicated review-email util
-                if (typeof sendFileReviewRequestEmail === "function") {
-                  await sendFileReviewRequestEmail({
-                    toEmail: a.email,
-                    fileName: filename,
-                    folderName: folder_name,
-                    projectName: project_name,
-                    submittedBy: req.user.email,
-                  });
-                }
-
-                await insertEmailLog({
-                  customer_id: null,
-                  email: a.email,
-                  subject: `File pending review: ${filename}`,
-                  body: null,
-                  status: "sent",
-                  error: null,
-                });
-              } catch (err) {
-                await insertEmailLog({
-                  customer_id: null,
-                  email: a.email,
-                  subject: `File pending review: ${filename}`,
-                  body: null,
-                  status: "error",
-                  error: err.message,
-                });
-              }
-            }
-          } else if (!isInternalFolder) {
-            // ✅ Notify ONLY customers when folder is customer-visible
-            const users = await pool.query(
-              `
-    SELECT u.email
-    FROM users u
-    JOIN user_companies uc ON uc.user_id = u.id
-    WHERE uc.company_id = $1
-      AND u.role IN ('customer','collaborator')
-
-    `,
-              [company_id],
-            );
-
-            for (const user of users.rows) {
-              try {
-                const emailResp = await sendFileUploadedEmail({
-                  toEmail: user.email,
-                  fileName: filename,
-                  folderName: folder_name,
-                  projectName: project_name,
-                  companyName: company_name,
-                });
-
-                await insertEmailLog({
-                  customer_id: null,
-                  email: user.email,
-                  subject: `File Uploaded: ${filename}`,
-                  body: JSON.stringify(emailResp),
-                  status: "sent",
-                  error: null,
-                });
-              } catch (err) {
-                await insertEmailLog({
-                  customer_id: null,
-                  email: user.email,
-                  subject: `File Uploaded: ${filename}`,
-                  body: null,
-                  status: "error",
-                  error: err.message,
-                });
-              }
-            }
-          }
-        } catch (err) {
-          console.error("Background Email Error:", err);
-        }
-      }, 0);
-
-      /* ------------------------------------------------------------------
-       ✅ SUCCESS RESPONSE
-    ------------------------------------------------------------------ */
-      // return res.json({
-      //   message: `Uploaded version ${nextVersion}`,
-      //   documentId,
-      //   versionNumber: nextVersion,
-      //   version: versionRes.rows[0],
-      //   reviewRequested,
-      // });
-      results.push({
-        filename,
-        message: `Uploaded version ${nextVersion}`,
-        documentId,
-        versionNumber: nextVersion,
-        version: versionRes.rows[0],
-        reviewRequested,
-      });
-
-      // } catch (err) {
-      //   await client.query("ROLLBACK");
-      //   console.error("Upload Document Error:", err);
-      //   return res.status(500).json({ message: "Server error" });
-      // } finally {
-      //   client.release();
-      // }
-    } catch (err) {
-      await client.query("ROLLBACK");
-      console.error("Upload Document Error:", err);
-
-      results.push({
-        filename,
-        status: "failed",
-        error: err.message,
-      });
-    } finally {
-      client.release();
     }
-  } // 👈 closes: for (const file of uploadedFiles)
+  } finally {
+    client.release();
+  }
 
-  // ✅ FINAL RESPONSE — ADD HERE
   return res.json(
     results.length === 1
-      ? results[0] // exact same response as before
+      ? results[0]
       : { message: "Multiple files uploaded", results },
   );
 };
@@ -1443,6 +2025,158 @@ export const toggleDownload = async (req, res) => {
   } catch (err) {
     console.error("Toggle Download Error:", err);
     res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const downloadDocument = async (req, res) => {
+  const versionId = req.params.id?.trim();
+
+  if (!versionId) {
+    return res.status(400).json({
+      message: "Version ID required",
+    });
+  }
+
+  try {
+    // =====================================================
+    // LOAD FILE + DOCUMENT
+    // =====================================================
+    const result = await pool.query(
+      `
+      SELECT
+        dv.id AS version_id,
+        dv.file_path,
+        dv.filename,
+        dv.original_filename,
+        dv.mimetype,
+
+        d.id AS document_id,
+        d.can_download
+
+      FROM document_versions dv
+
+      JOIN documents d
+        ON d.id = dv.document_id
+
+      WHERE dv.id = $1
+      LIMIT 1
+      `,
+      [versionId],
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({
+        message: "File not found",
+      });
+    }
+
+    const file = result.rows[0];
+
+    // =====================================================
+    // DOWNLOAD ACCESS CHECK
+    // =====================================================
+    if (!file.can_download) {
+      return res.status(403).json({
+        code: "DOWNLOAD_DISABLED",
+        message:
+          "Download access expired. Contact admin or techsales.",
+      });
+    }
+
+    // =====================================================
+    // ABSOLUTE FILE PATH
+    // =====================================================
+    const cleanPath = file.file_path.startsWith("/")
+      ? file.file_path.slice(1)
+      : file.file_path;
+
+    const absolutePath = path.join(process.cwd(), cleanPath);
+
+    // =====================================================
+    // FILE EXISTS
+    // =====================================================
+    if (!fs.existsSync(absolutePath)) {
+      return res.status(404).json({
+        message: "Physical file missing",
+      });
+    }
+
+    // =====================================================
+    // FILE STATS
+    // =====================================================
+    const stat = fs.statSync(absolutePath);
+
+    // =====================================================
+    // RESPONSE HEADERS
+    // =====================================================
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${encodeURIComponent(
+        file.original_filename || file.filename,
+      )}"`,
+    );
+
+    res.setHeader(
+      "Content-Type",
+      file.mimetype || "application/octet-stream",
+    );
+
+    res.setHeader("Content-Length", stat.size);
+
+    // =====================================================
+    // STREAM FILE
+    // =====================================================
+    const stream = fs.createReadStream(absolutePath);
+
+    stream.pipe(res);
+
+    // =====================================================
+    // AFTER SUCCESSFUL DOWNLOAD
+    // AUTO DISABLE DOWNLOAD
+    // =====================================================
+    stream.on("end", async () => {
+      try {
+        await pool.query(
+          `
+          UPDATE documents
+          SET can_download = false
+          WHERE id = $1
+          `,
+          [file.document_id],
+        );
+
+        console.log(
+          "🔒 Auto-disabled download:",
+          file.document_id,
+        );
+      } catch (e) {
+        console.error(
+          "Auto disable download failed:",
+          e,
+        );
+      }
+    });
+
+    // =====================================================
+    // STREAM ERROR
+    // =====================================================
+    stream.on("error", (err) => {
+      console.error("Download stream error:", err);
+
+      if (!res.headersSent) {
+        return res.status(500).json({
+          message: "Download failed",
+        });
+      }
+
+      res.end();
+    });
+  } catch (err) {
+    console.error("Download Error:", err);
+
+    return res.status(500).json({
+      message: "Server error",
+    });
   }
 };
 

@@ -8,7 +8,7 @@ export const useAuthApi = () => {
      LOGIN
   ----------------------------------------------------- */
 
-  // Login user (Admin / TechSales / Customer)
+// Login user (Admin / TechSales / Department)
   const login = (credentials) => {
     return api.post("/auth/login", credentials);
   };
