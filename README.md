@@ -6,6 +6,25 @@ It provides structured project workspaces for **Administrators**, **Tech Sales**
 
 ---
 
+## Screenshots
+
+### Projects Workspace
+![KestrelHub Projects Workspace](docs/screenshots/projects.png)
+
+### Documents & List View
+![KestrelHub Documents](docs/screenshots/documents.png)
+
+### Document Viewer, E-Signature & Live Comments
+![KestrelHub Document Viewer](docs/screenshots/document-viewer.png)
+
+### Granular Folder Access Control
+![KestrelHub Department Access Control](docs/screenshots/access-control.jpg)
+
+### Enterprise Activity Log
+![KestrelHub Activity Log](docs/screenshots/activity-log.png)
+
+---
+
 ## Key Features
 
 ### 1. Role-Based Access Control (RBAC)
