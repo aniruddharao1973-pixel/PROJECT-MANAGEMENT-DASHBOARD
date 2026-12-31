@@ -14,8 +14,8 @@ It provides structured project workspaces for **Administrators**, **Tech Sales**
 ### Documents & List View
 ![KestrelHub Documents](docs/screenshots/documents.png)
 
-### Document Viewer, E-Signature & Live Comments
-![KestrelHub Document Viewer](docs/screenshots/document-viewer.png)
+### Version History & Document Tracking
+![KestrelHub Version History](docs/screenshots/version-history.png)
 
 ### Granular Folder Access Control
 ![KestrelHub Department Access Control](docs/screenshots/access-control.jpg)
