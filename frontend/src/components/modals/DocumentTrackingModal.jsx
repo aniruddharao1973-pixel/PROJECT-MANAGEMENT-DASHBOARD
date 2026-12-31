@@ -2,23 +2,9 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useDocumentsApi } from "../../api/documentsApi";
 import TrackingTimeline from "./TrackingTimeline";
+import BaseModal from "./BaseModal";
+import { RefreshCw, AlertCircle } from "lucide-react";
 
-/**
- * DocumentTrackingModal
- *
- * Props:
- *  - document: document object (required)
- *  - version: optional version object — when provided the modal shows single-version tracking
- *  - open: boolean
- *  - onClose: fn
- *
- * Behaviour notes:
- *  - Loads timeline via getDocumentVersions(document.id)
- *  - If `version` prop is provided, timeline is filtered client-side to that version_number
- *  - Customers only see 'version' items (approval items are filtered out)
- *  - Sorted ascending (oldest → newest) for stepper/progress flow
- *  - The TrackingTimeline receives `version` so it can render a compact progress bar + vertical log
- */
 const DocumentTrackingModal = ({ document, version = null, open, onClose }) => {
   const { getDocumentVersions } = useDocumentsApi();
 
@@ -39,19 +25,16 @@ const DocumentTrackingModal = ({ document, version = null, open, onClose }) => {
       const res = await getDocumentVersions(document.id);
       let rows = Array.isArray(res?.data) ? res.data.slice() : [];
 
-      // If a specific version was requested -> filter to only that version
       if (version && (version.version_number || version.version_number === 0)) {
         rows = rows.filter(
           (r) => Number(r.version_number) === Number(version.version_number),
         );
       }
 
-      // Security: customers only see 'version' items
       if (isCustomer) {
         rows = rows.filter((r) => r.item_type === "version");
       }
 
-      // Sort chronologically (old -> new) for stepper feel
       rows.sort(
         (a, b) =>
           new Date(a.event_time).getTime() - new Date(b.event_time).getTime(),
@@ -65,100 +48,75 @@ const DocumentTrackingModal = ({ document, version = null, open, onClose }) => {
     } finally {
       setLoading(false);
     }
-  }, [
-    document?.id,
-    getDocumentVersions,
-    isCustomer,
-    version?.version_number, // primitive only
-  ]);
+  }, [document?.id, getDocumentVersions, isCustomer, version?.version_number]);
 
-  // Load when modal opens or document/version changes
   useEffect(() => {
     if (!open) return;
     loadTimeline();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, document?.id, version?.version_number]);
 
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="document-tracking-title"
-    >
-      <div className="w-full max-w-4xl bg-gradient-to-br from-white to-indigo-50/40 rounded-2xl shadow-2xl overflow-hidden">
-        {/* Header */}
-        <div className="px-6 py-4 bg-gradient-to-r from-blue-600 to-indigo-700 flex items-center justify-between">
-          <div className="flex items-center gap-3 min-w-0">
-            <h2
-              id="document-tracking-title"
-              className="text-white font-bold text-lg truncate"
-            >
-              Tracking – {document?.title}
-            </h2>
-
-            {version && (
-              <span className="ml-2 inline-block px-3 py-1 text-xs bg-indigo-500/20 text-white border border-indigo-300/30 rounded shrink-0">
-                Version {version.version_number}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={loadTimeline}
-              disabled={loading}
-              className={`text-white text-sm px-3 py-1 rounded transition ${
-                loading
-                  ? "bg-white/20 cursor-wait"
-                  : "bg-white/10 hover:bg-indigo-400/20"
-              }`}
-              title="Reload tracking"
-            >
-              {loading ? "Refreshing…" : "Reload"}
-            </button>
-
-            <button
-              onClick={onClose}
-              className="text-white font-bold text-xl w-9 h-9 flex items-center justify-center rounded hover:bg-gradient-to-br from-white to-indigo-50/40/10 transition"
-              aria-label="Close tracking modal"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-
-        {/* Body */}
-        <div className="p-5 max-h-[72vh] overflow-y-auto overscroll-contain">
-          {loading ? (
-            <div className="space-y-4 animate-pulse">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-24 bg-indigo-50 rounded-xl" />
-              ))}
-            </div>
-          ) : error ? (
-            <div className="text-center py-8">
-              <div className="text-red-600 font-semibold mb-2">{error}</div>
-
-              <button
-                onClick={loadTimeline}
-                className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 transition"
-              >
-                Retry
-              </button>
-            </div>
-          ) : (
-            <TrackingTimeline
-              key={`${document?.id}-${version ? version.version_number : "all"}`}
-              document={document}
-              timeline={timeline}
-              version={version}
+    <BaseModal
+      isOpen={open}
+      onClose={onClose}
+      title={`Document Tracking${version ? ` · Version ${version.version_number}` : ""}`}
+      subtitle={document?.title}
+      maxWidth="sm:max-w-3xl lg:max-w-4xl"
+      footer={
+        <div className="flex items-center justify-between w-full">
+          <button
+            type="button"
+            onClick={loadTimeline}
+            disabled={loading}
+            className="btn-secondary inline-flex items-center gap-2"
+          >
+            <RefreshCw
+              className={`w-4 h-4 ${loading ? "animate-spin" : ""}`}
             />
-          )}
+            {loading ? "Refreshing..." : "Refresh"}
+          </button>
+
+          <button type="button" onClick={onClose} className="btn-primary">
+            Done
+          </button>
         </div>
-      </div>
-    </div>
+      }
+    >
+      {loading ? (
+        <div className="space-y-4 animate-pulse py-2">
+          <div className="h-24 bg-slate-100 rounded-xl" />
+          <div className="h-32 bg-slate-100 rounded-xl" />
+        </div>
+      ) : error ? (
+        <div className="flex flex-col items-center justify-center py-12 text-center">
+          <div className="w-12 h-12 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center mb-3">
+            <AlertCircle className="w-6 h-6 text-rose-600" />
+          </div>
+          <p className="text-[15px] font-semibold text-slate-900">{error}</p>
+          <p className="text-[13px] text-slate-500 mt-1 mb-4">
+            Please try refreshing the tracking timeline.
+          </p>
+          <button
+            type="button"
+            onClick={loadTimeline}
+            className="btn-primary inline-flex items-center gap-2"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Retry
+          </button>
+        </div>
+      ) : (
+        <TrackingTimeline
+          key={`${document?.id}-${version ? version.version_number : "all"}`}
+          document={document}
+          timeline={timeline}
+          version={version}
+        />
+      )}
+    </BaseModal>
   );
 };
 

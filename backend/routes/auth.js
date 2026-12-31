@@ -4,6 +4,8 @@ import express from "express";
 
 import {
   login,
+  checkEmail,
+  setupPassword,
   changePassword,
   setNewPassword,
   refreshToken,
@@ -19,6 +21,12 @@ const router = express.Router();
 /* -----------------------------------------------------
    AUTHENTICATION
 ----------------------------------------------------- */
+
+// Email-first check (existing user vs first-time password setup)
+router.post("/check-email", checkEmail);
+
+// First-time password setup directly by email (for newly added accounts)
+router.post("/setup-password", setupPassword);
 
 // Login (Admin / TechSales / Customer)
 router.post("/login", login);

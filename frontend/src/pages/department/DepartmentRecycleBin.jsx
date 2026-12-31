@@ -1,178 +1,7 @@
-// // src/pages/department/DepartmentRecycleBin.jsx
-// import React, { useEffect, useState } from "react";
-// import { toast } from "react-toastify";
-// import { useDepartmentsApi } from "../../api/departmentsApi";
-// import { useAxios } from "../../api/axios";
-
-// const DepartmentRecycleBin = () => {
-//   const { getDepartmentRecycleBinDocuments, getDepartmentRecycleBinFolders } =
-//     useDepartmentsApi();
-
-//   const api = useAxios();
-
-//   const [documents, setDocuments] = useState([]);
-//   const [folders, setFolders] = useState([]);
-//   const [loading, setLoading] = useState(true);
-
-//   /* ---------------------------------------------------
-//    Load recycle bin data
-// --------------------------------------------------- */
-//   const loadRecycleBin = async () => {
-//     try {
-//       console.log("📦 loadRecycleBin() called");
-
-//       setLoading(true);
-
-//       console.log("➡️ calling getDepartmentRecycleBinDocuments()");
-//       console.log("➡️ calling getDepartmentRecycleBinFolders()");
-
-//       const [docsRes, foldersRes] = await Promise.all([
-//         getDepartmentRecycleBinDocuments(),
-//         getDepartmentRecycleBinFolders(),
-//       ]);
-
-//       console.log("📄 docsRes.data =", docsRes?.data);
-//       console.log("📁 foldersRes.data =", foldersRes?.data);
-
-//       setDocuments(docsRes?.data || []);
-//       setFolders(foldersRes?.data || []);
-//     } catch (err) {
-//       console.error("❌ Recycle bin load error:", err);
-//       toast.error("Failed to load recycle bin");
-//     } finally {
-//       console.log("✅ loadRecycleBin() finished");
-//       setLoading(false);
-//     }
-//   };
-
-//   useEffect(() => {
-//     loadRecycleBin();
-//   }, []);
-
-//   /* ---------------------------------------------------
-//      Request restore (admin approval flow)
-//   --------------------------------------------------- */
-//   const requestRestore = async (id, type) => {
-//     try {
-//       await api.post("/documents/request-restore", {
-//         id,
-//         type, // "document" | "folder"
-//       });
-
-//       toast.success("Restore request sent to admin");
-//     } catch (err) {
-//       console.error("Restore request failed:", err);
-//       toast.error("Failed to send restore request");
-//     }
-//   };
-
-//   if (loading) {
-//     return (
-//       <div className="p-6 text-center text-slate-500">Loading recycle bin…</div>
-//     );
-//   }
-
-//   return (
-//     <div className="p-4 sm:p-6 max-w-6xl mx-auto">
-//       <h1 className="text-xl sm:text-2xl font-semibold text-slate-800 mb-6">
-//         Department Recycle Bin
-//       </h1>
-
-//       {/* =======================
-//           FOLDERS
-//       ======================= */}
-//       <section className="mb-8">
-//         <h2 className="text-lg font-medium text-slate-700 mb-3">
-//           Deleted Folders
-//         </h2>
-
-//         {folders.length === 0 ? (
-//           <p className="text-sm text-slate-500">No deleted folders</p>
-//         ) : (
-//           <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-//             <table className="w-full text-sm">
-//               <thead className="bg-slate-50">
-//                 <tr>
-//                   <th className="px-4 py-3 text-left">Folder</th>
-//                   <th className="px-4 py-3 text-left">Deleted At</th>
-//                   <th className="px-4 py-3 text-right">Action</th>
-//                 </tr>
-//               </thead>
-//               <tbody>
-//                 {folders.map((f) => (
-//                   <tr key={f.id} className="border-t">
-//                     <td className="px-4 py-3 font-medium">{f.name}</td>
-//                     <td className="px-4 py-3 text-slate-500">
-//                       {new Date(f.deleted_at).toLocaleString()}
-//                     </td>
-//                     <td className="px-4 py-3 text-right">
-//                       <button
-//                         onClick={() => requestRestore(f.id, "folder")}
-//                         className="px-3 py-1.5 rounded-md text-xs font-medium
-//                                    bg-indigo-600 text-white hover:bg-indigo-700"
-//                       >
-//                         Request Restore
-//                       </button>
-//                     </td>
-//                   </tr>
-//                 ))}
-//               </tbody>
-//             </table>
-//           </div>
-//         )}
-//       </section>
-
-//       {/* =======================
-//           DOCUMENTS
-//       ======================= */}
-//       <section>
-//         <h2 className="text-lg font-medium text-slate-700 mb-3">
-//           Deleted Documents
-//         </h2>
-
-//         {documents.length === 0 ? (
-//           <p className="text-sm text-slate-500">No deleted documents</p>
-//         ) : (
-//           <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-//             <table className="w-full text-sm">
-//               <thead className="bg-slate-50">
-//                 <tr>
-//                   <th className="px-4 py-3 text-left">Document</th>
-//                   <th className="px-4 py-3 text-left">Deleted At</th>
-//                   <th className="px-4 py-3 text-right">Action</th>
-//                 </tr>
-//               </thead>
-//               <tbody>
-//                 {documents.map((d) => (
-//                   <tr key={d.id} className="border-t">
-//                     <td className="px-4 py-3 font-medium">{d.title}</td>
-//                     <td className="px-4 py-3 text-slate-500">
-//                       {new Date(d.deleted_at).toLocaleString()}
-//                     </td>
-//                     <td className="px-4 py-3 text-right">
-//                       <button
-//                         onClick={() => requestRestore(d.id, "document")}
-//                         className="px-3 py-1.5 rounded-md text-xs font-medium
-//                                    bg-indigo-600 text-white hover:bg-indigo-700"
-//                       >
-//                         Request Restore
-//                       </button>
-//                     </td>
-//                   </tr>
-//                 ))}
-//               </tbody>
-//             </table>
-//           </div>
-//         )}
-//       </section>
-//     </div>
-//   );
-// };
-
-// export default DepartmentRecycleBin;
-
 // src/pages/department/DepartmentRecycleBin.jsx
 import React, { useEffect, useState } from "react";
+import PageLoader from "../../components/PageLoader";
+import { useAutoSync } from "../../socket/AutoRefreshSocket";
 import {
   Trash2,
   RotateCcw,
@@ -180,40 +9,42 @@ import {
   Folder,
   Clock,
   AlertCircle,
-  Archive,
+  Loader2,
   Search,
   X,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { useDepartmentsApi } from "../../api/departmentsApi";
-import { useAxios } from "../../api/axios";
 import RestoreRequestModal from "../../components/modals/RestoreRequestModal";
+import { useBreadcrumb } from "../../context/BreadcrumbContext";
 
 const DepartmentRecycleBin = () => {
+  const { setBreadcrumb } = useBreadcrumb();
   const { getDepartmentRecycleBinDocuments, getDepartmentRecycleBinFolders } =
     useDepartmentsApi();
-
-  const api = useAxios();
 
   const [documents, setDocuments] = useState([]);
   const [folders, setFolders] = useState([]);
   const [loading, setLoading] = useState(true);
-
   const [activeTab, setActiveTab] = useState("documents");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedItem, setSelectedItem] = useState(null);
   const [showConfirm, setShowConfirm] = useState(false);
 
-  /* ---------------- LOAD DATA ---------------- */
+  useEffect(() => {
+    setBreadcrumb([
+      { label: "Dashboard", to: "/department/dashboard" },
+      { label: "Recycle Bin" },
+    ]);
+  }, [setBreadcrumb]);
+
   const loadRecycleBin = async () => {
     try {
       setLoading(true);
-
       const [docsRes, foldersRes] = await Promise.all([
         getDepartmentRecycleBinDocuments(),
         getDepartmentRecycleBinFolders(),
       ]);
-
       setDocuments(docsRes?.data || []);
       setFolders(foldersRes?.data || []);
     } catch (err) {
@@ -228,228 +59,240 @@ const DepartmentRecycleBin = () => {
     loadRecycleBin();
   }, []);
 
-  /* ---------------- RESTORE REQUEST ---------------- */
-  //   const requestRestore = async (id, type) => {
-  //     try {
-  //       await api.post("/documents/request-restore", { id, type });
-  //       toast.success("Restore request sent to admin");
-  //     } catch (err) {
-  //       console.error(err);
-  //       toast.error("Failed to send restore request");
-  //     }
-  //   };
+  useAutoSync(["recycle-bin", "documents", "folders"], () => {
+    loadRecycleBin();
+  });
 
   const filteredDocuments = documents.filter((d) =>
-    d.title.toLowerCase().includes(searchQuery.toLowerCase()),
+    (d.title || "").toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
   const filteredFolders = folders.filter((f) =>
-    f.name.toLowerCase().includes(searchQuery.toLowerCase()),
+    (f.name || "").toLowerCase().includes(searchQuery.toLowerCase()),
   );
+
+  if (loading) {
+    return <PageLoader variant="table" label="Loading recycle bin..." />;
+  }
 
   const totalItems = documents.length + folders.length;
 
-  /* ---------------- LOADING ---------------- */
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-white">
-        <div className="text-center space-y-4">
-          <div className="relative">
-            <div className="absolute inset-0 animate-ping">
-              <Trash2 className="w-14 h-14 text-red-300 mx-auto" />
-            </div>
-            <Trash2 className="w-14 h-14 text-red-500 mx-auto relative" />
-          </div>
-          <p className="text-gray-500 animate-pulse">Loading recycle bin…</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="w-full min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50">
-      {/* ================= HEADER ================= */}
-      <div className="bg-white border-b shadow-sm sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-4">
-          <div className="flex items-center justify-between flex-wrap gap-4">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-2xl bg-gradient-to-br from-red-50 to-orange-50">
-                <Trash2 className="w-6 h-6 text-red-600" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900">
-                  Recycle Bin
-                </h1>
-                <p className="text-sm text-gray-500">
-                  Restore deleted department items
-                </p>
-              </div>
-            </div>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-slate-200">
+        <div>
+          <h1 className="page-heading">Recycle Bin</h1>
+          <p className="text-[15px] text-slate-600 mt-1">
+            Review deleted department items or request restoration from an
+            administrator.
+          </p>
+        </div>
 
-            <div className="flex gap-4">
-              <div className="px-4 py-2 bg-gray-50 rounded-xl text-center">
-                <p className="text-xl font-bold">{documents.length}</p>
-                <p className="text-xs text-gray-500">Documents</p>
-              </div>
-              <div className="px-4 py-2 bg-gray-50 rounded-xl text-center">
-                <p className="text-xl font-bold">{folders.length}</p>
-                <p className="text-xs text-gray-500">Folders</p>
-              </div>
-            </div>
+        <div className="flex items-center gap-3">
+          <div className="enterprise-card px-4 py-2.5 flex items-center gap-2">
+            <FileText className="w-4 h-4 text-slate-400" />
+            <span className="text-[14px] text-slate-600">Documents:</span>
+            <span className="text-[15px] font-semibold text-slate-900">
+              {documents.length}
+            </span>
           </div>
-
-          {totalItems > 0 && (
-            <div className="flex flex-col sm:flex-row gap-3">
-              {/* Tabs */}
-              <div className="flex bg-gray-100 rounded-xl p-1">
-                {["documents", "folders"].map((tab) => (
-                  <button
-                    key={tab}
-                    onClick={() => setActiveTab(tab)}
-                    className={`px-4 py-2 text-sm rounded-lg font-medium transition ${
-                      activeTab === tab
-                        ? "bg-white shadow text-gray-900"
-                        : "text-gray-600"
-                    }`}
-                  >
-                    {tab.charAt(0).toUpperCase() + tab.slice(1)}
-                  </button>
-                ))}
-              </div>
-
-              {/* Search */}
-              <div className="relative flex-1 sm:max-w-md">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search…"
-                  className="pl-10 pr-10 py-2.5 w-full rounded-xl border border-gray-200 focus:ring-2 focus:ring-red-500/20"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-3 top-1/2 -translate-y-1/2"
-                  >
-                    <X className="w-4 h-4 text-gray-400" />
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
+          <div className="enterprise-card px-4 py-2.5 flex items-center gap-2">
+            <Folder className="w-4 h-4 text-slate-400" />
+            <span className="text-[14px] text-slate-600">Folders:</span>
+            <span className="text-[15px] font-semibold text-slate-900">
+              {folders.length}
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* ================= CONTENT ================= */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        {totalItems === 0 && (
-          <div className="flex flex-col items-center justify-center py-24">
-            <div className="p-8 bg-gray-100 rounded-3xl mb-6">
-              <Archive className="w-16 h-16 text-gray-400" />
-            </div>
-            <h3 className="text-xl font-semibold text-gray-800">
-              Recycle Bin is Empty
-            </h3>
-            <p className="text-gray-500 mt-2 text-center max-w-md">
-              Deleted documents and folders will appear here for 30 days.
-            </p>
-          </div>
-        )}
-
-        {/* ================= DOCUMENTS ================= */}
-        {activeTab === "documents" && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {filteredDocuments.map((doc) => (
-              <div
-                key={doc.id}
-                className="bg-white border rounded-2xl hover:shadow-xl transition"
+      {totalItems > 0 && (
+        <div className="enterprise-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="inline-flex p-1 rounded-lg bg-slate-100 border border-slate-200 w-fit">
+            {[
+              { key: "documents", label: `Documents (${documents.length})` },
+              { key: "folders", label: `Folders (${folders.length})` },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={`px-4 py-2 rounded-md text-[14px] font-medium transition-colors ${
+                  activeTab === tab.key
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
               >
-                <div className="p-5 space-y-4">
-                  <div className="flex items-start gap-3">
-                    <div className="p-2 rounded-xl bg-red-50">
-                      <FileText className="w-5 h-5 text-red-600" />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="font-bold truncate">{doc.title}</h3>
-                      <p className="text-xs text-gray-500">ID: {doc.id}</p>
-                    </div>
-                  </div>
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
-                  <div className="flex items-center gap-2 text-sm text-gray-500">
-                    <Clock className="w-4 h-4" />
-                    {new Date(doc.deleted_at).toLocaleDateString()}
-                  </div>
+          <div className="relative">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search deleted items..."
+              className="enterprise-input pl-10 pr-9 sm:w-72"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
-                  <button
-                    onClick={() => {
-                      setSelectedItem({
-                        id: doc.id,
-                        type: "document",
-                        title: doc.title,
-                        project_name: doc.project_name,
-                      });
-                      setShowConfirm(true);
-                    }}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 text-white hover:shadow-lg"
+      {totalItems === 0 ? (
+        <div className="enterprise-card p-16 text-center">
+          <div className="h-14 w-14 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
+            <Trash2 className="w-7 h-7" />
+          </div>
+          <h2 className="text-[20px] font-semibold text-slate-900">
+            Recycle Bin is empty
+          </h2>
+          <p className="text-[15px] text-slate-500 max-w-md mx-auto mt-2">
+            Deleted documents and folders will appear here for 30 days.
+          </p>
+        </div>
+      ) : activeTab === "documents" ? (
+        <div className="enterprise-card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200">
+              <thead className="bg-slate-50">
+                <tr>
+                  <th className="px-6 py-3.5 text-left text-[12px] font-semibold text-slate-500 uppercase tracking-wider">
+                    Document
+                  </th>
+                  <th className="px-6 py-3.5 text-left text-[12px] font-semibold text-slate-500 uppercase tracking-wider">
+                    Deleted On
+                  </th>
+                  <th className="px-6 py-3.5 text-right text-[12px] font-semibold text-slate-500 uppercase tracking-wider">
+                    Action
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 bg-white">
+                {filteredDocuments.map((doc) => (
+                  <tr key={doc.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="h-9 w-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                          <FileText className="w-4 h-4" />
+                        </div>
+                        <span className="text-[15px] font-medium text-slate-900">
+                          {doc.title}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-[14px] text-slate-600">
+                      <div className="inline-flex items-center gap-1.5">
+                        <Clock className="w-4 h-4 text-slate-400" />
+                        <span>
+                          {new Date(doc.deleted_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedItem({
+                            id: doc.id,
+                            type: "document",
+                            title: doc.title,
+                            project_name: doc.project_name,
+                          });
+                          setShowConfirm(true);
+                        }}
+                        className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg text-[14px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                        Request Restore
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="enterprise-card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200">
+              <thead className="bg-slate-50">
+                <tr>
+                  <th className="px-6 py-3.5 text-left text-[12px] font-semibold text-slate-500 uppercase tracking-wider">
+                    Folder
+                  </th>
+                  <th className="px-6 py-3.5 text-left text-[12px] font-semibold text-slate-500 uppercase tracking-wider">
+                    Deleted On
+                  </th>
+                  <th className="px-6 py-3.5 text-right text-[12px] font-semibold text-slate-500 uppercase tracking-wider">
+                    Action
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 bg-white">
+                {filteredFolders.map((folder) => (
+                  <tr
+                    key={folder.id}
+                    className="hover:bg-slate-50 transition-colors"
                   >
-                    <RotateCcw className="w-4 h-4" />
-                    Request Restore
-                  </button>
-                </div>
-              </div>
-            ))}
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="h-9 w-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                          <Folder className="w-4 h-4" />
+                        </div>
+                        <span className="text-[15px] font-medium text-slate-900">
+                          {folder.name}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-[14px] text-slate-600">
+                      {new Date(folder.deleted_at).toLocaleDateString()}
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedItem({
+                            id: folder.id,
+                            type: "folder",
+                            name: folder.name,
+                          });
+                          setShowConfirm(true);
+                        }}
+                        className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg text-[14px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                        Request Restore
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* ================= FOLDERS ================= */}
-        {activeTab === "folders" && (
-          <div className="space-y-4">
-            {filteredFolders.map((folder) => (
-              <div
-                key={folder.id}
-                className="bg-white border rounded-xl p-4 flex items-center justify-between"
-              >
-                <div className="flex items-center gap-3">
-                  <Folder className="w-5 h-5 text-indigo-600" />
-                  <div>
-                    <p className="font-semibold">{folder.name}</p>
-                    <p className="text-xs text-gray-500">
-                      Deleted {new Date(folder.deleted_at).toLocaleDateString()}
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => {
-                    setSelectedItem({
-                      id: folder.id,
-                      type: "folder",
-                      name: folder.name,
-                    });
-                    setShowConfirm(true);
-                  }}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-green-500 text-white text-sm"
-                >
-                  Request Restore
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* ================= INFO ================= */}
-        {totalItems > 0 && (
-          <div className="mt-10 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl border">
-            <div className="flex gap-3">
-              <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5" />
-              <p className="text-sm text-gray-700">
-                Restore requests require admin approval. Items are permanently
-                deleted after 30 days.
-              </p>
-            </div>
-          </div>
-        )}
-      </div>
+      {totalItems > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 text-amber-600 mt-0.5 shrink-0" />
+          <p className="text-[14px] text-amber-900">
+            Restore requests require administrator approval. Items are
+            permanently deleted after 30 days.
+          </p>
+        </div>
+      )}
 
       <RestoreRequestModal
         isOpen={showConfirm}
@@ -457,7 +300,6 @@ const DepartmentRecycleBin = () => {
         onClose={(success) => {
           setShowConfirm(false);
           setSelectedItem(null);
-
           if (success) {
             toast.success(
               "Restore request sent. You will be notified after approval.",

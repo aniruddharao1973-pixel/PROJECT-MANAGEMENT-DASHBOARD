@@ -17,8 +17,13 @@ logs/
 # Environment Variables
 # =========================
 .env
+.env.*
+**/.env
+**/.env.*
 backend/.env
+backend/.env.*
 frontend/.env
+frontend/.env.*
 
 # =========================
 # Build Outputs

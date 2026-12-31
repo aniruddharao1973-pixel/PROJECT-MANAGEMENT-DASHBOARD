@@ -353,14 +353,11 @@ const FileCard = ({
     <div
       className="
     group relative
-    bg-white border border-gray-200 rounded-2xl p-5
-    hover:shadow-lg hover:shadow-indigo-500/10
-    hover:border-indigo-200
-    transition-all duration-300
+    glass-card glass-card-hover rounded-3xl p-5 overflow-hidden
   "
     >
       {/* gradient */}
-      <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-indigo-50/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition" />
+      <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-indigo-50/50 via-purple-50/20 to-pink-50/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
 
       {/* Delete */}
       {canDelete && (
@@ -370,11 +367,11 @@ const FileCard = ({
             onDelete();
           }}
           className="
-            absolute top-3 right-3 z-10
+            absolute top-3.5 right-3.5 z-10
             opacity-0 group-hover:opacity-100
-            p-2 rounded-lg
-            text-gray-400 hover:text-red-600 hover:bg-red-50
-            transition
+            p-2 rounded-xl
+            text-slate-400 hover:text-rose-600 hover:bg-rose-50
+            transition-all
           "
         >
           <Trash2 className="w-4 h-4" />
@@ -384,14 +381,22 @@ const FileCard = ({
       <div className="relative z-10 flex gap-4">
         {/* Icon */}
         <div
-          className="
-            h-14 w-14 flex items-center justify-center
-            rounded-xl
-            bg-gradient-to-br from-blue-500 to-indigo-600
-            text-white shadow-md
-            group-hover:scale-105
-            transition
-          "
+          className={`
+            h-14 w-14 flex items-center justify-center shrink-0
+            rounded-2xl
+            bg-gradient-to-br ${
+              fileType === "PDF"
+                ? "from-rose-500 to-pink-600 shadow-rose-500/25"
+                : ["XLS", "XLSX", "CSV"].includes(fileType)
+                  ? "from-emerald-500 to-teal-600 shadow-emerald-500/25"
+                  : ["PPT", "PPTX"].includes(fileType)
+                    ? "from-amber-500 to-orange-500 shadow-amber-500/25"
+                    : "from-indigo-500 to-violet-600 shadow-indigo-500/25"
+            }
+            text-white shadow-lg
+            group-hover:scale-105 group-hover:rotate-3
+            transition-all duration-300
+          `}
         >
           {Icon && <div className="w-6 h-6">{Icon}</div>}
         </div>

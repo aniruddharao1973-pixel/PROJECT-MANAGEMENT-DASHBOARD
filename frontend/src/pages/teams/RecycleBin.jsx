@@ -247,6 +247,8 @@
 // }
 
 import React, { useEffect, useState } from "react";
+import PageLoader from "../../components/PageLoader";
+import { useAutoSync } from "../../socket/AutoRefreshSocket";
 import {
   Trash2,
   RotateCcw,
@@ -304,6 +306,10 @@ export default function RecycleBin() {
     loadRecycleBin();
   }, []);
 
+  useAutoSync(["recycle-bin", "documents", "folders"], () => {
+    loadRecycleBin();
+  });
+
   const filteredDocuments = documents.filter((d) =>
     d.title.toLowerCase().includes(searchQuery.toLowerCase()),
   );
@@ -319,49 +325,7 @@ export default function RecycleBin() {
   // LOADING UI
   // -------------------------------
   if (loading) {
-    return (
-      <div className="w-full min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 flex items-center justify-center p-3 sm:p-6">
-        <div className="text-center space-y-4 sm:space-y-6">
-          {/* Animated Loader */}
-          <div className="relative inline-flex items-center justify-center">
-            {/* Outer pulsing ring */}
-            <div className="absolute w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 opacity-20 animate-ping"></div>
-
-            {/* Middle ring */}
-            <div className="absolute w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full border-4 border-indigo-200 animate-pulse"></div>
-
-            {/* Main loader */}
-            <div className="relative w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full bg-gradient-to-br from-blue-500 via-indigo-500 to-indigo-700 flex items-center justify-center shadow-xl shadow-indigo-500/30">
-              <Building2 className="w-6 h-6 sm:w-8 sm:h-8 lg:w-10 lg:h-10 text-white animate-pulse" />
-            </div>
-
-            {/* Spinning outer ring */}
-            <div className="absolute w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full border-4 border-transparent border-t-blue-500 border-r-indigo-600 animate-spin"></div>
-          </div>
-
-          {/* Text */}
-          <div className="space-y-1 sm:space-y-2">
-            <h2 className="text-lg sm:text-xl lg:text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-              Loading Recycle Bin
-            </h2>
-            <p className="text-xs sm:text-sm lg:text-base text-gray-500">
-              Please wait we are about to Fetch Recycle Bin Folders & Files...
-            </p>
-          </div>
-
-          {/* Loading dots */}
-          <div className="flex justify-center items-center gap-1 sm:gap-1.5">
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 animate-bounce"
-                style={{ animationDelay: `${i * 150}ms` }}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
+    return <PageLoader variant="table" label="Loading recycle bin..." />;
   }
 
   return (

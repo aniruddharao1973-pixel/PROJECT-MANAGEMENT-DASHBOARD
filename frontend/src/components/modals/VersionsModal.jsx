@@ -1,18 +1,22 @@
 // src/components/modals/VersionsModal.jsx
 import React, { useState, useEffect } from "react";
 import { formatDate } from "../../utils/formatDate";
-// import axios from "axios";
 import ReviewActionModal from "./ReviewActionModal";
 import DocumentTrackingModal from "./DocumentTrackingModal";
-import { createPortal } from "react-dom";
-
-// Heroicons
+import BaseModal from "./BaseModal";
 import {
-  ChevronDownIcon,
-  ChevronUpIcon,
-} from "@heroicons/react/24/solid";
-
-// const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
+  ChevronDown,
+  ChevronUp,
+  History,
+  Activity,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  FileSignature,
+  FileText,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 
 const VersionsModal = ({
   document: doc,
@@ -21,12 +25,8 @@ const VersionsModal = ({
   onRefresh,
   onOpenTracking,
 }) => {
-  if (!doc) return null;
-
-  const user = JSON.parse(localStorage.getItem("user"));
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
   const isCustomer = ["customer", "collaborator"].includes(user?.role);
-
-  const token = localStorage.getItem("token");
 
   const [localVersions, setLocalVersions] = useState(versions);
   const [expandedRow, setExpandedRow] = useState(null);
@@ -43,174 +43,198 @@ const VersionsModal = ({
     currentPage * rowsPerPage,
   );
 
-  // useEffect(() => {
-  //   setLocalVersions(versions);
-  // }, [versions]);
-
-  // Hide approval events from customer view in Versions modal
+  // Show only actual version rows in Version History (approval events live in Tracking)
   useEffect(() => {
-    if (isCustomer) {
-      setLocalVersions(versions.filter((v) => v.item_type === "version"));
-    } else {
-      setLocalVersions(Array.isArray(versions) ? versions : []);
-    }
-  }, [versions, isCustomer]);
+    const versionRows = (Array.isArray(versions) ? versions : [])
+      .filter((v) => v.item_type === "version")
+      .sort((a, b) => Number(b.version_number) - Number(a.version_number));
+    setLocalVersions(versionRows);
+  }, [versions]);
 
-  // =========================
-  // MODAL BEHAVIOR
-  // =========================
-  useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const onEsc = (e) => {
-      if (e.key === "Escape") onClose?.();
-    };
-
-    window.addEventListener("keydown", onEsc);
-
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onEsc);
-    };
-  }, [onClose]);
+  if (!doc) return null;
 
   const toggleRow = (id) => {
     setExpandedRow(expandedRow === id ? null : id);
   };
 
   const getVersionSummary = (v) => {
-    // 1. SIGNATURE EVENT (highest priority)
     if (v.is_signed) {
       const role =
         v.signed_by_role ||
         (v.actor_name?.toLowerCase().includes("admin") ? "Admin" : "Customer");
 
       return (
-        <>
-          <div className="text-indigo-700 font-semibold">
-            ✍️ Signature added
+        <div className="flex items-center gap-2">
+          <FileSignature className="w-4 h-4 text-indigo-600 shrink-0" />
+          <div>
+            <div className="text-indigo-700 font-medium text-[14px]">
+              Signature added
+            </div>
+            <div className="text-[12px] text-slate-500">{role}</div>
           </div>
-          <div className="text-xs text-gray-600">{role}</div>
-        </>
+        </div>
       );
     }
 
-    // 2. INITIAL UPLOAD
     if (v.version_number === 1) {
-      return <span className="text-gray-700">Initial document upload</span>;
+      return (
+        <span className="text-slate-700 font-medium">
+          Initial document upload
+        </span>
+      );
     }
 
-    // 3. CONTENT CHANGE
     if (v.change_log?.changes?.length > 0) {
-      return <span className="text-blue-700">Content updated</span>;
+      return (
+        <span className="text-indigo-700 font-medium">Content updated</span>
+      );
     }
 
-    // 4. DEFAULT (no change but new version)
-    return <span className="text-blue-700">New version uploaded</span>;
+    return (
+      <span className="text-indigo-700 font-medium">New version uploaded</span>
+    );
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[9999]"
-      onClick={onClose}
-    >
-      <div
-        className="absolute inset-0 flex items-center justify-center p-3 sm:p-4"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="w-[95vw] max-w-5xl max-h-[90vh] rounded-2xl shadow-2xl overflow-hidden bg-gradient-to-br from-white/95 to-indigo-50/95 border border-indigo-200 backdrop-blur-xl flex flex-col">
-          {/* Header */}
-          <div className="flex justify-between items-center px-6 py-4 bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700">
-            <h2 className="text-xl font-extrabold text-white">
-              Version History — {doc.title}
-            </h2>
+  return (
+    <>
+      <BaseModal
+        isOpen={!!doc}
+        onClose={onClose}
+        title="Version History"
+        subtitle={doc.title}
+        maxWidth="sm:max-w-4xl lg:max-w-5xl"
+        footer={
+          <div className="flex items-center justify-between w-full">
+            <span className="text-[13px] text-slate-500">
+              {localVersions.length}{" "}
+              {localVersions.length === 1 ? "version" : "versions"} recorded
+            </span>
 
-            <div className="flex items-center gap-4">
-              {/* TRACKING BUTTON */}
-              {/* <button
-              onClick={() => onOpenTracking?.()}
-              className="px-4 py-2 bg-white/20 text-white rounded-lg 
-                 hover:bg-white/30 transition text-sm font-semibold"
-            >
-              📊 View Tracking
-            </button> */}
+            <div className="flex items-center gap-3">
+              {totalPages > 1 && (
+                <div className="flex items-center gap-1.5 mr-2">
+                  <button
+                    type="button"
+                    disabled={currentPage <= 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    aria-label="Previous page"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="text-[13px] font-medium text-slate-700 px-2">
+                    {currentPage} / {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={currentPage >= totalPages}
+                    onClick={() =>
+                      setCurrentPage((p) => Math.min(totalPages, p + 1))
+                    }
+                    className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    aria-label="Next page"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
 
               <button
+                type="button"
                 onClick={onClose}
-                className="text-white text-2xl font-bold hover:scale-125 transition-transform"
+                className="btn-secondary"
               >
-                ✕
+                Close
               </button>
             </div>
           </div>
-
-          {/* Body */}
-          <div className="p-5 max-h-[70vh] overflow-y-auto custom-scrollbar">
-            {localVersions.length === 0 ? (
-              <p className="text-gray-600 text-center py-8 text-lg font-semibold">
-                No versions found.
-              </p>
-            ) : (
-              <table className="w-full bg-white rounded-xl shadow border border-gray-200">
-                <thead className="bg-indigo-50 border-b sticky top-0 z-50">
-                  <tr className="text-left text-sm text-gray-700">
-                    <th className="p-3 w-10">#</th>
-                    <th className="p-3">Version</th>
-                    <th className="p-3">Date</th>
-                    <th className="p-3">Uploaded By</th>
-                    <th className="p-3">Summary</th>
-                    <th className="p-3 text-center w-10"></th>
+        }
+      >
+        {localVersions.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-14 text-center">
+            <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center mb-3">
+              <History className="w-6 h-6 text-slate-400" />
+            </div>
+            <p className="text-[15px] font-semibold text-slate-900">
+              No versions found
+            </p>
+            <p className="text-[13px] text-slate-500 mt-1">
+              Uploaded versions and review events will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-[12px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th className="py-3 px-4 w-12">#</th>
+                    <th className="py-3 px-4">Version</th>
+                    <th className="py-3 px-4">Date</th>
+                    <th className="py-3 px-4">Uploaded By</th>
+                    <th className="py-3 px-4">Summary</th>
+                    {!isCustomer && (
+                      <th className="py-3 px-4 text-right">Actions</th>
+                    )}
+                    <th className="py-3 px-4 w-10"></th>
                   </tr>
                 </thead>
 
-                <tbody>
+                <tbody className="divide-y divide-slate-100 text-[14px]">
                   {paginatedVersions.map((v, index) => {
-                    // ------------------------------
                     // APPROVAL / REVIEW EVENT ROW
-                    // ------------------------------
                     if (v.item_type === "approval") {
-                      // extra safety — customer should never see
                       if (isCustomer) return null;
 
                       return (
-                        <tr key={v.id} className="bg-yellow-50 border-b">
-                          <td className="p-3">—</td>
+                        <tr
+                          key={v.id}
+                          className="bg-amber-50/40 hover:bg-amber-50/70 transition-colors"
+                        >
+                          <td className="py-3.5 px-4 text-slate-400">—</td>
 
-                          <td className="p-3 font-semibold">
+                          <td className="py-3.5 px-4">
                             {v.approval_action === "approved" && (
-                              <span className="text-green-700">
-                                ✔ Reviewed & Approved
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                Reviewed & Approved
                               </span>
                             )}
 
                             {v.approval_action === "rejected" && (
-                              <span className="text-red-700">✘ Rejected</span>
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                                <XCircle className="w-3.5 h-3.5" />
+                                Rejected
+                              </span>
                             )}
 
                             {v.approval_action === "submitted" && (
-                              <span className="text-blue-700">
-                                ⏳ Sent for Review
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                <Clock className="w-3.5 h-3.5" />
+                                Sent for Review
                               </span>
                             )}
                           </td>
 
-                          <td className="p-3">{formatDate(v.event_time)}</td>
+                          <td className="py-3.5 px-4 text-slate-600 whitespace-nowrap">
+                            {formatDate(v.event_time)}
+                          </td>
 
-                          <td className="p-3">{v.actor_name || "—"}</td>
+                          <td className="py-3.5 px-4 text-slate-700 font-medium">
+                            {v.actor_name || "—"}
+                          </td>
 
-                          <td className="p-3 italic">
+                          <td className="py-3.5 px-4 text-slate-600">
                             {v.approval_comment || "No comments"}
                           </td>
 
-                          <td></td>
+                          {!isCustomer && <td className="py-3.5 px-4"></td>}
+                          <td className="py-3.5 px-4"></td>
                         </tr>
                       );
                     }
 
                     const isVersionRow = v.item_type === "version";
-                    const isApprovalRow = v.item_type === "approval";
-
                     const isLatest =
                       isVersionRow && v.version_number === doc.current_version;
                     const isExpanded = expandedRow === v.id;
@@ -219,246 +243,127 @@ const VersionsModal = ({
                       <React.Fragment
                         key={`row-${v.version_number}-${v.item_type}-${v.event_time}`}
                       >
-                        {/* MAIN ROW */}
                         <tr
                           onClick={() => toggleRow(v.id)}
-                          className={`border-b cursor-pointer transition 
-                        ${isExpanded ? "bg-blue-50" : "hover:bg-indigo-50/40"}
-                        ${isLatest ? "bg-green-50" : ""}`}
+                          className={`cursor-pointer transition-colors ${
+                            isExpanded
+                              ? "bg-indigo-50/40"
+                              : "hover:bg-slate-50/80"
+                          }`}
                         >
-                          <td className="p-3 font-medium">
+                          <td className="py-3.5 px-4 text-slate-500 font-medium">
                             {(currentPage - 1) * rowsPerPage + index + 1}
                           </td>
 
-                          <td className="p-3 font-bold text-gray-900 flex items-center gap-2">
-                            {isVersionRow && <>Version {v.version_number}</>}
-
-                            {isApprovalRow && (
-                              <span
-                                className={`px-2 py-1 rounded text-xs font-semibold ${
-                                  v.approval_action === "approved"
-                                    ? "bg-green-100 text-green-800"
-                                    : "bg-red-100 text-red-800"
-                                }`}
-                              >
-                                {v.approval_action === "approved"
-                                  ? "APPROVED"
-                                  : "REJECTED"}
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold text-slate-900">
+                                Version {v.version_number}
                               </span>
-                            )}
-
-                            {isLatest && (
-                              <span className="ml-2 text-xs bg-green-200 text-green-800 px-2 py-0.5 rounded">
-                                Latest
-                              </span>
-                            )}
-                          </td>
-                          <td className="p-3">{formatDate(v.event_time)}</td>
-
-                          <td className="p-3">{v.actor_name || "System"}</td>
-
-                          {/* <td className="p-3 italic">
-                            {isVersionRow &&
-                              (v.upload_comment
-                                ? `“${v.upload_comment}”`
-                                : "-")}
-
-                            {isApprovalRow && (
-                              <>
-                                {v.approval_action === "approved"
-                                  ? "File approved by admin"
-                                  : "File rejected by admin"}
-
-                                {v.approval_comment && (
-                                  <div className="text-red-600 text-xs mt-1">
-                                    Comment: {v.approval_comment}
-                                  </div>
-                                )}
-                              </>
-                            )}
-                          </td> */}
-
-                          <td className="p-3 italic text-gray-600">
-                            {/* ===== VERSION SUMMARY (SYSTEM GENERATED) ===== */}
-                            {/* {isVersionRow && (
-                              <>
-                                {v.version_number === 1 && (
-                                  <span className="text-gray-700">
-                                    Initial document upload
-                                  </span>
-                                )}
-
-                                {v.version_number > 1 && (
-                                  <span className="text-blue-700">
-                                    New version uploaded
-                                  </span>
-                                )}
-
-                                {v.version_number === doc.current_version && (
-                                  <div className="text-xs text-green-700 font-semibold mt-1">
-                                    Latest version
-                                  </div>
-                                )}
-                              </>
-                            )} */}
-
-                            {isVersionRow && (
-                              <>
-                                {getVersionSummary(v)}
-
-                                {v.version_number === doc.current_version && (
-                                  <div className="text-xs text-green-700 font-semibold mt-1">
-                                    Latest version
-                                  </div>
-                                )}
-                              </>
-                            )}
-
-                            {/* ===== APPROVAL SUMMARY (KEEP AS-IS) ===== */}
-                            {isApprovalRow && (
-                              <>
-                                {v.approval_action === "approved" && (
-                                  <span className="text-green-700 font-semibold">
-                                    ✔ Approved by Admin
-                                  </span>
-                                )}
-
-                                {v.approval_action === "rejected" && (
-                                  <span className="text-red-700 font-semibold">
-                                    ✘ Rejected by Admin
-                                  </span>
-                                )}
-
-                                {v.approval_comment && (
-                                  <div className="text-red-600 text-xs mt-1">
-                                    Reason: {v.approval_comment}
-                                  </div>
-                                )}
-                              </>
-                            )}
+                              {isLatest && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  Latest
+                                </span>
+                              )}
+                            </div>
                           </td>
 
-                          {/* ACTION BUTTONS */}
-                          <td
-                            className="p-3 text-center flex justify-center gap-3"
-                            onClick={(e) => e.stopPropagation()} // prevent expanding
-                          >
-                            {/* DOWNLOAD BUTTON */}
-                            {/* <button
-                              disabled={!canDownload || isApprovalRow}
-                              onClick={async () => {
-                                if (!canDownload) return;
-                                try {
-                                  const url = `${API_BASE}/api/documents/download/${v.id}`;
-                                  const response = await axios.get(url, {
-                                    responseType: "blob",
-                                    headers: {
-                                      Authorization: `Bearer ${token}`,
-                                    },
-                                  });
-                                  const filename =
-                                    v.original_filename || v.filename || "file";
-                                  const blob = new Blob([response.data]);
-                                  const link = document.createElement("a");
-                                  link.href = URL.createObjectURL(blob);
-                                  link.download = filename;
-                                  link.click();
-                                } catch (err) {
-                                  alert("Unable to download file");
-                                }
-                              }}
-                              title={
-                                isApprovalRow
-                                  ? "Approval events cannot be downloaded"
-                                  : canDownload
-                                    ? "Download file"
-                                    : "Download disabled for this folder"
-                              }
-                              className={`flex items-center gap-2 px-4 py-2 font-semibold rounded-lg shadow transition
-      ${
-        canDownload
-          ? "bg-gradient-to-r from-blue-500 to-indigo-600 text-white hover:scale-105"
-          : "bg-gray-200 text-gray-500 cursor-not-allowed"
-      }`}
+                          <td className="py-3.5 px-4 text-slate-600 whitespace-nowrap">
+                            {formatDate(v.event_time)}
+                          </td>
+
+                          <td className="py-3.5 px-4 text-slate-800 font-medium whitespace-nowrap">
+                            {v.actor_name || "System"}
+                          </td>
+
+                          <td className="py-3.5 px-4">
+                            <div>
+                              {getVersionSummary(v)}
+                              {isLatest && (
+                                <div className="text-[12px] text-emerald-600 font-medium mt-0.5">
+                                  Current active version
+                                </div>
+                              )}
+                            </div>
+                          </td>
+
+                          {!isCustomer && (
+                            <td
+                              className="py-3.5 px-4 text-right whitespace-nowrap"
+                              onClick={(e) => e.stopPropagation()}
                             >
-                              <ArrowDownTrayIcon className="h-5 w-5" />
-                              Download
-                            </button> */}
+                              {isVersionRow && (
+                                <button
+                                  type="button"
+                                  onClick={() => setTrackingVersion(v)}
+                                  title={`View tracking for version ${v.version_number}`}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 transition-colors"
+                                >
+                                  <Activity className="w-3.5 h-3.5 text-indigo-600" />
+                                  Tracking
+                                </button>
+                              )}
+                            </td>
+                          )}
 
-                            {/* TRACKING — show only for version rows */}
-                            {/* TRACKING — INTERNAL ONLY (NOT FOR CUSTOMER) */}
-                            {isVersionRow && !isCustomer && (
-                              <button
-                                onClick={() => setTrackingVersion(v)}
-                                title={`View tracking for version ${v.version_number}`}
-                                aria-label={`View tracking for version ${v.version_number}`}
-                                className="flex items-center gap-2 px-4 py-2 font-semibold rounded-lg shadow transition bg-purple-100 text-indigo-700 hover:bg-purple-200 hover:scale-105"
-                              >
-                                📊 Tracking
-                              </button>
-                            )}
-                          </td>
-
-                          {/* Expand / Collapse Icon */}
-                          <td className="text-center">
+                          <td className="py-3.5 px-4 text-right text-slate-400">
                             {isExpanded ? (
-                              <ChevronUpIcon className="h-6 w-6 text-gray-700" />
+                              <ChevronUp className="w-4 h-4 text-slate-600 inline" />
                             ) : (
-                              <ChevronDownIcon className="h-6 w-6 text-gray-700" />
+                              <ChevronDown className="w-4 h-4 text-slate-400 inline" />
                             )}
                           </td>
                         </tr>
 
-                        {/* EXPANDED PANEL */}
+                        {/* EXPANDED DETAILS */}
                         {isExpanded && (
-                          <tr className="bg-indigo-50/40 border-b transition-all duration-300">
-                            <td></td>
-
-                            <td colSpan={5} className="p-5 space-y-5 text-sm">
-                              {/* ======================================================= */}
-                              {/* CURRENT REVIEW STATUS — VISIBLE TO ALL ROLES            */}
-                              {/* ======================================================= */}
-                              <div className="mb-3">
-                                {/* ===== CUSTOMER VIEW ===== */}
+                          <tr className="bg-slate-50/70">
+                            <td
+                              colSpan={isCustomer ? 6 : 7}
+                              className="px-6 py-5 space-y-4 border-t border-slate-100"
+                            >
+                              {/* CURRENT REVIEW STATUS */}
+                              <div>
                                 {["customer", "collaborator"].includes(
                                   user?.role,
                                 ) && (
                                   <>
-                                    {doc.review_status === "approved" && (
-                                      <div className="px-3 py-2 bg-green-100 text-green-800 rounded-lg text-sm font-semibold">
-                                        ✔ Document Available
+                                    {doc.review_status === "approved" ? (
+                                      <div className="inline-flex items-center gap-2 px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-[13px] font-medium">
+                                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                                        Document Available
                                       </div>
-                                    )}
-
-                                    {doc.review_status !== "approved" && (
-                                      <div className="px-3 py-2 bg-indigo-50 text-gray-700 rounded-lg text-sm font-semibold">
+                                    ) : (
+                                      <div className="inline-flex items-center gap-2 px-3 py-2 bg-slate-100 border border-slate-200 text-slate-700 rounded-lg text-[13px] font-medium">
+                                        <Clock className="w-4 h-4 text-slate-500" />
                                         Document under processing
                                       </div>
                                     )}
                                   </>
                                 )}
 
-                                {/* ===== INTERNAL USERS VIEW ===== */}
                                 {["admin", "techsales", "department"].includes(
                                   user?.role,
                                 ) && (
                                   <>
                                     {doc.review_status === "pending" && (
-                                      <div className="px-3 py-2 bg-yellow-100 text-yellow-800 rounded-lg text-sm font-semibold">
-                                        ⏳ Waiting for Admin Review
+                                      <div className="inline-flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg text-[13px] font-medium">
+                                        <Clock className="w-4 h-4 text-amber-600" />
+                                        Waiting for Admin Review
                                       </div>
                                     )}
 
                                     {doc.review_status === "approved" && (
-                                      <div className="px-3 py-2 bg-green-100 text-green-800 rounded-lg text-sm font-semibold">
-                                        ✔ Document Approved — Visible to
-                                        Customer
+                                      <div className="inline-flex items-center gap-2 px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-[13px] font-medium">
+                                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                                        Document Approved — Visible to Customer
                                       </div>
                                     )}
 
                                     {doc.review_status === "rejected" && (
-                                      <div className="px-3 py-2 bg-red-100 text-red-800 rounded-lg text-sm font-semibold">
-                                        ✘ Document Rejected — Department must
+                                      <div className="inline-flex items-center gap-2 px-3 py-2 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-[13px] font-medium">
+                                        <XCircle className="w-4 h-4 text-rose-600" />
+                                        Document Rejected — Department must
                                         re-upload
                                       </div>
                                     )}
@@ -466,129 +371,101 @@ const VersionsModal = ({
                                 )}
                               </div>
 
-                              {/* ======================================================= */}
-                              {/* ADMIN / TECHSALES ACTIONS — ONLY WHEN PENDING           */}
-                              {/* ======================================================= */}
+                              {/* ADMIN / TECHSALES ACTIONS */}
                               {user &&
                                 (user.role === "admin" ||
                                   user.role === "techsales") &&
                                 isVersionRow &&
                                 isLatest &&
-                                // show only when CURRENT VERSION is pending
                                 doc.review_status === "pending" &&
                                 doc.current_version === v.version_number && (
-                                  <div className="p-4 bg-indigo-50 border border-indigo-200 rounded-lg flex gap-4 items-center">
-                                    <button
-                                      onClick={() => setReviewMode("approve")}
-                                      className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition"
-                                    >
-                                      ✔ Approve Document
-                                    </button>
+                                  <div className="p-4 bg-white border border-slate-200 rounded-xl flex flex-wrap items-center justify-between gap-3">
+                                    <div className="flex items-center gap-3">
+                                      <button
+                                        type="button"
+                                        onClick={() => setReviewMode("approve")}
+                                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 text-white text-[13px] font-medium rounded-lg hover:bg-emerald-700 transition-colors"
+                                      >
+                                        <CheckCircle2 className="w-4 h-4" />
+                                        Approve Document
+                                      </button>
 
-                                    <button
-                                      onClick={() => setReviewMode("reject")}
-                                      className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
-                                    >
-                                      ✘ Reject Document
-                                    </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setReviewMode("reject")}
+                                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-600 text-white text-[13px] font-medium rounded-lg hover:bg-rose-700 transition-colors"
+                                      >
+                                        <XCircle className="w-4 h-4" />
+                                        Reject Document
+                                      </button>
+                                    </div>
 
-                                    <span className="text-xs text-gray-600">
-                                      Visible only to Admin / Techsales
+                                    <span className="text-[12px] text-slate-500">
+                                      Review actions visible only to Admin /
+                                      Techsales
                                     </span>
                                   </div>
                                 )}
 
-                              {/* ======================================================= */}
-                              {/* CHANGE LOG SECTION (EXISTING LOGIC - UNTOUCHED)         */}
-                              {/* ======================================================= */}
+                              {/* CHANGE LOG SECTION */}
                               {v.change_log &&
                                 v.change_log.changes?.length > 0 && (
-                                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                                    <p className="text-blue-700 font-semibold">
-                                      Detected Changes:
-                                    </p>
+                                  <div className="p-4 bg-white border border-slate-200 rounded-xl space-y-3">
+                                    <div className="flex items-center justify-between">
+                                      <div className="flex items-center gap-2 text-slate-900 font-semibold text-[14px]">
+                                        <FileText className="w-4 h-4 text-indigo-600" />
+                                        Detected Changes
+                                      </div>
+                                      {v.change_log.changed_by && (
+                                        <span className="text-[12px] text-slate-500">
+                                          Changed by{" "}
+                                          <strong className="text-slate-700">
+                                            {v.change_log.changed_by.name}
+                                          </strong>{" "}
+                                          ({v.change_log.changed_by.role})
+                                        </span>
+                                      )}
+                                    </div>
 
-                                    {v.change_log.changed_by && (
-                                      <p className="text-gray-700 mt-1">
-                                        <b>Changed by:</b>{" "}
-                                        {v.change_log.changed_by.name} (
-                                        {v.change_log.changed_by.role})
-                                      </p>
-                                    )}
-
-                                    <div className="mt-3 space-y-3">
+                                    <div className="divide-y divide-slate-100">
                                       {v.change_log.changes.map((c, idx) => (
                                         <div
                                           key={idx}
-                                          className="border-b pb-2 text-sm"
+                                          className="py-2.5 text-[13px] space-y-1"
                                         >
-                                          {c.type === "word" && (
-                                            <>
-                                              <p className="font-semibold text-green-700">
-                                                🟩 Word Change
-                                              </p>
+                                          <span
+                                            className={`inline-block text-[11px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded ${
+                                              c.type === "word"
+                                                ? "bg-emerald-50 text-emerald-700"
+                                                : c.type === "sentence"
+                                                  ? "bg-indigo-50 text-indigo-700"
+                                                  : "bg-rose-50 text-rose-700"
+                                            }`}
+                                          >
+                                            {c.type} change
+                                          </span>
 
-                                              <p className="ml-2 text-gray-600">
-                                                <b>From:</b>{" "}
-                                                <span className="text-red-600">
-                                                  "{c.old}"
-                                                </span>
-                                              </p>
+                                          <p className="text-slate-600 whitespace-pre-line">
+                                            <span className="font-medium text-slate-700">
+                                              From:{" "}
+                                            </span>
+                                            <span className="text-rose-600 bg-rose-50/70 px-1 rounded">
+                                              {c.type === "paragraph"
+                                                ? c.old
+                                                : `"${c.old}"`}
+                                            </span>
+                                          </p>
 
-                                              <p className="ml-2 text-gray-600">
-                                                <b>To:</b>{" "}
-                                                <span className="text-green-600">
-                                                  "{c.new}"
-                                                </span>
-                                              </p>
-                                            </>
-                                          )}
-
-                                          {c.type === "sentence" && (
-                                            <>
-                                              <p className="font-semibold text-blue-700">
-                                                🟦 Sentence Change
-                                              </p>
-
-                                              <p className="ml-2 text-gray-600">
-                                                <b>From:</b>{" "}
-                                                <span className="text-red-600">
-                                                  "{c.old}"
-                                                </span>
-                                              </p>
-
-                                              <p className="ml-2 text-gray-600">
-                                                <b>To:</b>{" "}
-                                                <span className="text-green-600">
-                                                  "{c.new}"
-                                                </span>
-                                              </p>
-                                            </>
-                                          )}
-
-                                          {c.type === "paragraph" && (
-                                            <>
-                                              <p className="font-semibold text-red-700">
-                                                🟥 Paragraph Change
-                                              </p>
-
-                                              <p className="ml-2 whitespace-pre-line text-gray-600">
-                                                <b>From:</b>
-                                                <br />
-                                                <span className="text-red-600">
-                                                  {c.old}
-                                                </span>
-                                              </p>
-
-                                              <p className="ml-2 whitespace-pre-line text-gray-600">
-                                                <b>To:</b>
-                                                <br />
-                                                <span className="text-green-600">
-                                                  {c.new}
-                                                </span>
-                                              </p>
-                                            </>
-                                          )}
+                                          <p className="text-slate-600 whitespace-pre-line">
+                                            <span className="font-medium text-slate-700">
+                                              To:{" "}
+                                            </span>
+                                            <span className="text-emerald-700 bg-emerald-50/70 px-1 rounded">
+                                              {c.type === "paragraph"
+                                                ? c.new
+                                                : `"${c.new}"`}
+                                            </span>
+                                          </p>
                                         </div>
                                       ))}
                                     </div>
@@ -602,88 +479,39 @@ const VersionsModal = ({
                   })}
                 </tbody>
               </table>
-            )}
-
-            {/* PAGINATION */}
-            {totalPages > 1 && (
-              <div className="flex justify-center items-center gap-3 mt-4">
-                <button
-                  onClick={() =>
-                    currentPage > 1 && setCurrentPage(currentPage - 1)
-                  }
-                  className="px-3 py-1 bg-gray-200 text-gray-700 rounded hover:bg-gray-300"
-                >
-                  Prev
-                </button>
-
-                <span className="text-gray-800 font-semibold">
-                  Page {currentPage} of {totalPages}
-                </span>
-
-                <button
-                  onClick={() =>
-                    currentPage < totalPages && setCurrentPage(currentPage + 1)
-                  }
-                  className="px-3 py-1 bg-gray-200 text-gray-700 rounded hover:bg-gray-300"
-                >
-                  Next
-                </button>
-              </div>
-            )}
+            </div>
           </div>
-        </div>
-
-        {/* TRACKING MODAL — INTERNAL ONLY SAFETY GATE */}
-        {trackingVersion && !isCustomer && (
-          <DocumentTrackingModal
-            key={`track-${trackingVersion.version_number}`}
-            open={!!trackingVersion}
-            document={doc}
-            version={{
-              version_number: Number(trackingVersion.version_number),
-              event_time: trackingVersion.event_time,
-            }}
-            onClose={() => setTrackingVersion(null)}
-          />
         )}
+      </BaseModal>
 
-        <ReviewActionModal
-          open={!!reviewMode}
-          mode={reviewMode}
+      {/* TRACKING MODAL — INTERNAL ONLY SAFETY GATE */}
+      {trackingVersion && !isCustomer && (
+        <DocumentTrackingModal
+          key={`track-${trackingVersion.version_number}`}
+          open={!!trackingVersion}
           document={doc}
-          version={localVersions.find(
-            (v) => Number(v.version_number) === Number(doc.current_version),
-          )}
-          onClose={() => setReviewMode(null)}
-          onSuccess={() => {
-            setReviewMode(null);
-            onRefresh?.();
+          version={{
+            version_number: Number(trackingVersion.version_number),
+            event_time: trackingVersion.event_time,
           }}
+          onClose={() => setTrackingVersion(null)}
         />
+      )}
 
-        {/* Scrollbar CSS */}
-        <style>{`
-        .animate-fadeIn {
-          animation: fadeIn 0.25s ease-out;
-        }
-        @keyframes fadeIn {
-          from { opacity: 0; transform: scale(0.97); }
-          to { opacity: 1; transform: scale(1); }
-        }
-        .custom-scrollbar::-webkit-scrollbar {
-          width: 6px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: #6366f1;
-          border-radius: 8px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: #eef2ff;
-        }
-      `}</style>
-      </div>
-    </div>,
-    document.getElementById("modal-root"),
+      <ReviewActionModal
+        open={!!reviewMode}
+        mode={reviewMode}
+        document={doc}
+        version={localVersions.find(
+          (v) => Number(v.version_number) === Number(doc.current_version),
+        )}
+        onClose={() => setReviewMode(null)}
+        onSuccess={() => {
+          setReviewMode(null);
+          onRefresh?.();
+        }}
+      />
+    </>
   );
 };
 

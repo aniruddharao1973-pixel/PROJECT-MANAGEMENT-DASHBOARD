@@ -1,11 +1,30 @@
 // src/components/Sidebar.jsx
 import React from "react";
+import BrandLogo from "./BrandLogo";
 import { NavLink, useParams, useLocation } from "react-router-dom";
+import {
+  LayoutDashboard,
+  Activity,
+  FolderKanban,
+  Users,
+  ShieldCheck,
+  Trash2,
+  Building2,
+  X,
+  Layers,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from "lucide-react";
 
 import { useAuth } from "../hooks/useAuth";
-import { toast } from "react-toastify";
 
-const Sidebar = ({ sidebarContext, sidebarOpen, onClose }) => {
+const Sidebar = ({
+  sidebarContext,
+  sidebarOpen,
+  onClose,
+  collapsed = false,
+  onToggleCollapse,
+}) => {
   const { user, isAdminLike, setSidebarContext } = useAuth();
   const { projectId: paramProjectId } = useParams();
   const location = useLocation();
@@ -13,14 +32,12 @@ const Sidebar = ({ sidebarContext, sidebarOpen, onClose }) => {
   const resolvedProjectId =
     paramProjectId || location.pathname.match(/projects\/([^/]+)/)?.[1] || null;
 
-  // Used for link clicks and close button: do NOT prevent default so routing works.
   const handleClose = () => {
     if (sidebarOpen && typeof onClose === "function") {
       onClose();
     }
   };
 
-  // Overlay click handler
   const handleOverlayClick = (evt) => {
     if (evt) {
       evt.preventDefault();
@@ -33,155 +50,163 @@ const Sidebar = ({ sidebarContext, sidebarOpen, onClose }) => {
 
   const adminMenu = [
     {
-      name: "Dashboard",
-      path: "/dashboard",
-      icon: "📊",
-      color: "from-blue-500 to-blue-600",
-      dotColor: "bg-blue-400",
+      group: "Workspace",
+      items: [
+        {
+          name: "Overview",
+          path: "/dashboard",
+          icon: LayoutDashboard,
+        },
+        {
+          name: "Customer Projects",
+          path: "/admin/projects/customers",
+          icon: FolderKanban,
+        },
+        {
+          name: "Customer Directory",
+          path: "/admin/customers",
+          icon: Users,
+        },
+      ],
     },
     {
-      name: "customers",
-      path: "/admin/projects/customers",
-      icon: "📁",
-      color: "from-cyan-500 to-teal-500",
-      dotColor: "bg-cyan-400",
-    },
-
-    {
-      name: "Customer List",
-      path: "/admin/customers",
-      icon: "👥",
-      color: "from-indigo-500 to-purple-500",
-      dotColor: "bg-indigo-400",
-    },
-
-    {
-      name: "Folder Access Control",
-      path: "#",
-      icon: "🔐",
-      color: "from-amber-500 to-orange-600",
-      dotColor: "bg-amber-400",
-      action: "open-folder-access",
-    },
-
-    {
-      name: "Recycle Bin",
-      path: "/recycle-bin",
-      icon: "♻️",
-      color: "from-red-500 to-rose-600",
-      dotColor: "bg-red-400",
+      group: "Access & Recovery",
+      items: [
+        {
+          name: "Folder Permissions",
+          path: "#",
+          icon: ShieldCheck,
+          action: "open-folder-access",
+        },
+        {
+          name: "Activity Log",
+          path: "/admin/activity-log",
+          icon: Activity,
+        },
+        {
+          name: "Recycle Bin",
+          path: "/recycle-bin",
+          icon: Trash2,
+        },
+      ],
     },
   ];
 
   const customerMenu = [
     {
-      name: "Dashboard",
-      path: "/customer/dashboard",
-      icon: "📊",
-      color: "from-blue-500 to-blue-600",
-      dotColor: "bg-blue-400",
-    },
-    {
-      name: "Projects",
-      path: "/projects",
-      icon: "📁",
-      color: "from-cyan-500 to-teal-500",
-      dotColor: "bg-cyan-400",
-    },
-
-    {
-      name: "Recycle Bin",
-      path: "/customer/recycle-bin",
-      icon: "♻️",
-      color: "from-red-500 to-rose-600",
-      dotColor: "bg-red-400",
+      group: "Workspace",
+      items: [
+        {
+          name: "Overview",
+          path: "/customer/dashboard",
+          icon: LayoutDashboard,
+        },
+        {
+          name: "My Projects",
+          path: "/projects",
+          icon: FolderKanban,
+        },
+        {
+          name: "Recycle Bin",
+          path: "/customer/recycle-bin",
+          icon: Trash2,
+        },
+      ],
     },
   ];
 
   const teamsMenu = [
     {
-      name: "Teams Dashboard",
-      path: "/teams",
-      icon: "🏢",
-      color: "from-emerald-500 to-green-600",
-      dotColor: "bg-emerald-400",
+      group: "Internal Teams",
+      items: [
+        {
+          name: "Teams Overview",
+          path: "/teams",
+          icon: Building2,
+        },
+        {
+          name: "Departments",
+          path: "/teams/departments",
+          icon: Users,
+        },
+      ],
     },
     {
-      name: "Departments",
-      path: "/teams/departments",
-      icon: "👥",
-      color: "from-cyan-500 to-blue-500",
-      dotColor: "bg-cyan-400",
-    },
-
-    {
-      name: "Department Folder Access",
-      path: "#",
-      icon: "🔐",
-      color: "from-emerald-500 to-teal-600",
-      dotColor: "bg-emerald-400",
-      action: "open-department-folder-access",
-    },
-    // {
-    //   name: "Recycle Bin",
-    //   path: "/teams/recycle-bin",
-    //   icon: "♻️",
-    //   color: "from-red-500 to-rose-600",
-    //   dotColor: "bg-red-400",
-    // },
-
-    {
-      name: "Recycle Bin",
-      path: "/recycle-bin",
-      icon: "♻️",
-      color: "from-red-500 to-rose-600",
-      dotColor: "bg-red-400",
+      group: "Access & Recovery",
+      items: [
+        {
+          name: "Department Permissions",
+          path: "#",
+          icon: ShieldCheck,
+          action: "open-department-folder-access",
+        },
+        {
+          name: "Activity Log",
+          path: "/admin/activity-log",
+          icon: Activity,
+        },
+        {
+          name: "Recycle Bin",
+          path: "/recycle-bin",
+          icon: Trash2,
+        },
+      ],
     },
   ];
 
   const departmentMenu = [
     {
-      name: "Dashboard",
-      path: "/department/dashboard",
-      icon: "📊",
-      color: "from-blue-500 to-blue-600",
-      dotColor: "bg-blue-400",
-    },
-    {
-      name: "Projects",
-      path: "/projects",
-      icon: "📁",
-      color: "from-cyan-500 to-teal-500",
-      dotColor: "bg-cyan-400",
-    },
-    {
-      name: "Recycle Bin",
-      path: "/department/recycle-bin",
-      icon: "♻️",
-      color: "from-red-500 to-rose-600",
-      dotColor: "bg-red-400",
+      group: "Workspace",
+      items: [
+        {
+          name: "Overview",
+          path: "/department/dashboard",
+          icon: LayoutDashboard,
+        },
+        {
+          name: "Assigned Projects",
+          path: "/projects",
+          icon: FolderKanban,
+        },
+        {
+          name: "Recycle Bin",
+          path: "/department/recycle-bin",
+          icon: Trash2,
+        },
+      ],
     },
   ];
 
-  let menu;
-
+  let menuGroups;
   if (user?.role === "department") {
-    menu = departmentMenu;
+    menuGroups = departmentMenu;
   } else if (sidebarContext === "teams" && isAdminLike) {
-    menu = teamsMenu;
+    menuGroups = teamsMenu;
   } else if (user?.role === "customer" || user?.role === "collaborator") {
-    menu = customerMenu;
+    menuGroups = customerMenu;
   } else {
-    menu = adminMenu;
+    menuGroups = adminMenu;
   }
+
+  const roleLabel =
+    user?.role === "admin"
+      ? "Administrator"
+      : user?.role === "techsales"
+        ? "Tech Sales"
+        : user?.role === "customer"
+          ? "Customer"
+          : user?.role === "collaborator"
+            ? "Collaborator"
+            : user?.role === "department"
+              ? "Department"
+              : "Member";
 
   return (
     <>
-      {/* Overlay for mobile/tablet only */}
       {sidebarOpen && (
         <div
           onClick={handleOverlayClick}
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 xl:hidden transition-opacity duration-300"
+          className="fixed inset-0 bg-slate-900/35 backdrop-blur-[2px] z-40 xl:hidden transition-opacity duration-200"
           aria-hidden="true"
         />
       )}
@@ -189,302 +214,240 @@ const Sidebar = ({ sidebarContext, sidebarOpen, onClose }) => {
       <aside
         className={`
           fixed top-0 left-0 h-full
-          w-56 sm:w-60 md:w-64 xl:w-64
-          p-4 sm:p-5 md:p-6
-          flex flex-col overflow-y-auto
-          bg-gradient-to-b from-[#3b82f6] via-[#4f46e5] to-[#4338ca]
-          border-r border-white/10 shadow-2xl
-          z-50
-          transition-transform duration-300 ease-in-out
+          ${collapsed ? "xl:w-[76px]" : "xl:w-[288px]"}
+          w-[288px]
+          bg-white border-r border-slate-200
+          flex flex-col z-50
+          transition-all duration-200 ease-out
           ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}
-          xl:translate-x-0 xl:relative xl:flex
+          xl:translate-x-0
         `}
-        style={{
-          boxShadow:
-            "0 25px 50px -12px rgba(99, 102, 241, 0.4), 0 0 80px rgba(79, 70, 229, 0.35)",
-        }}
-        aria-label="Sidebar"
+        aria-label="Sidebar Navigation"
       >
-        {/* Animated background patterns */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-0 left-0 w-full h-full opacity-30">
-            <div className="absolute top-10 left-10 w-20 h-20 bg-white/10 rounded-full blur-xl animate-pulse"></div>
-            <div
-              className="absolute top-1/3 right-5 w-16 h-16 bg-indigo-300/10 rounded-full blur-xl animate-pulse"
-              style={{ animationDelay: "1s" }}
-            ></div>
-            <div
-              className="absolute bottom-1/4 left-8 w-24 h-24 bg-indigo-300/15 rounded-full blur-2xl animate-pulse"
-              style={{ animationDelay: "2s" }}
-            ></div>
-          </div>
-          {/* Mesh gradient overlay */}
-          <div className="absolute inset-0 bg-gradient-to-br from-white/5 via-transparent to-black/10"></div>
-        </div>
-
-        {/* Mobile close button */}
-        <button
-          onClick={handleClose}
-          className="xl:hidden absolute top-3 right-3 sm:top-4 sm:right-4 bg-white/20 hover:bg-white/30 text-white p-2 rounded-lg backdrop-blur-sm border border-white/20 active:scale-95 transition-all z-[60] hover:rotate-90 hover:shadow-lg hover:shadow-white/20 duration-300"
-          aria-label="Close sidebar"
+        {/* Brand Header */}
+        <div
+          className={`h-[68px] px-4 border-b border-slate-200 flex items-center ${
+            collapsed ? "xl:justify-center" : "justify-between"
+          } shrink-0`}
         >
-          <svg
-            className="w-5 h-5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M6 18L18 6M6 6l12 12"
+          <div className="flex items-center gap-3 min-w-0 group">
+            <BrandLogo
+              size={36}
+              className="shadow-sm transition-transform duration-200 group-hover:scale-105"
             />
-          </svg>
-        </button>
+            {!collapsed && (
+              <div className="min-w-0">
+                <h2 className="text-[16px] font-semibold text-slate-900 tracking-tight truncate leading-tight">
+                  KestrelHub
+                </h2>
+                <p className="text-[12px] text-slate-500 font-medium truncate">
+                  Project Hub
+                </p>
+              </div>
+            )}
+          </div>
 
-        {/* Ambient glow */}
-        <div className="absolute top-0 left-0 w-24 sm:w-28 md:w-32 h-24 sm:h-28 md:h-32 bg-white/5 blur-3xl rounded-full pointer-events-none"></div>
-        <div className="absolute bottom-16 sm:bottom-20 right-0 w-32 sm:w-36 md:w-40 h-32 sm:h-36 md:h-40 bg-purple-300/10 blur-3xl rounded-full pointer-events-none"></div>
-
-        {/* Logo */}
-        <div className="flex items-center gap-2 sm:gap-3 mb-6 sm:mb-8 md:mb-10 relative z-20 group">
-          <div
-            className="h-10 w-10 sm:h-11 sm:w-11 md:h-12 md:w-12 rounded-xl sm:rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center text-white font-bold shadow-lg ring-1 ring-white/20 group-hover:ring-white/40 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3 group-hover:shadow-xl group-hover:shadow-white/20"
-            style={{
-              background:
-                "linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.05) 100%)",
-            }}
+          <button
+            type="button"
+            onClick={handleClose}
+            className="xl:hidden p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+            aria-label="Close sidebar"
           >
-            <span className="text-base sm:text-lg md:text-xl drop-shadow-lg bg-gradient-to-br from-white to-white/80 bg-clip-text">
-              P
-            </span>
-          </div>
-          <div className="transition-transform duration-300 group-hover:translate-x-1">
-            <h2 className="text-sm sm:text-base md:text-lg font-semibold text-white tracking-tight drop-shadow-md">
-              PM Dashboard
-            </h2>
-            <p className="text-[10px] sm:text-xs text-white/70 font-medium tracking-wide">
-              Project Manager
-            </p>
-          </div>
-          {/* Decorative line */}
-          <div className="absolute -bottom-3 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"></div>
+            <X className="w-5 h-5" />
+          </button>
+
+          {!collapsed && typeof onToggleCollapse === "function" && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              className="hidden xl:inline-flex p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+              title="Collapse sidebar"
+              aria-label="Collapse sidebar"
+            >
+              <PanelLeftClose className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
-        {/* Section Label */}
-        <div className="relative z-20 mb-3 px-1">
-          <span className="text-[10px] sm:text-xs uppercase tracking-widest text-white/50 font-semibold">
-            Navigation
-          </span>
-        </div>
+        {/* Expand button when collapsed on desktop */}
+        {collapsed && typeof onToggleCollapse === "function" && (
+          <div className="hidden xl:flex justify-center py-3 border-b border-slate-100">
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              className="p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+              title="Expand sidebar"
+              aria-label="Expand sidebar"
+            >
+              <PanelLeftOpen className="w-5 h-5" />
+            </button>
+          </div>
+        )}
 
+        {/* Workspace Context Switcher (Client Portal / Internal Teams) */}
         {isAdminLike &&
           user?.role !== "department" &&
-          user?.role !== "collaborator" && (
-            <div
-              role="tablist"
-              aria-label="Sidebar context"
-              className="mb-4 inline-flex gap-3"
-            >
-              {[
-                { key: "main", label: "Main" },
-                { key: "teams", label: "Teams" },
-              ].map((seg) => {
-                const active = sidebarContext === seg.key;
-                return (
-                  <button
-                    key={seg.key}
-                    role="tab"
-                    aria-pressed={active}
-                    onClick={() => setSidebarContext(seg.key)}
-                    className={`
-            px-6 py-3 rounded-2xl text-xs sm:text-sm font-semibold
-            focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30
-            transition-all duration-300
-            ${
-              active
-                ? "bg-white/20 backdrop-blur-xl text-white shadow-2xl shadow-white/10 border border-white/30 scale-105"
-                : "bg-white/5 backdrop-blur-md text-white/70 hover:bg-white/10 border border-white/10"
-            }
-          `}
-                  >
-                    {seg.label}
-                  </button>
-                );
-              })}
+          user?.role !== "collaborator" &&
+          !collapsed && (
+            <div className="px-4 pt-4 pb-2">
+              <div
+                role="tablist"
+                aria-label="Workspace context"
+                className="p-1 rounded-xl bg-slate-100 border border-slate-200/80 grid grid-cols-2 gap-1"
+              >
+                {[
+                  { key: "main", label: "Clients" },
+                  { key: "teams", label: "Teams" },
+                ].map((seg) => {
+                  const active = sidebarContext === seg.key;
+                  return (
+                    <button
+                      key={seg.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setSidebarContext(seg.key)}
+                      className={`py-2 rounded-lg text-[13.5px] font-medium transition-all duration-200 ${
+                        active
+                          ? "bg-white text-indigo-700 font-semibold shadow-sm border border-slate-200/70"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      {seg.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
-        {/* Navigation */}
-        <nav className="flex flex-col gap-1.5 sm:gap-2 relative z-20">
-          {menu.map((item, index) =>
-            item.action?.startsWith("open-") ? (
-              <button
-                key={item.name}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
 
-                  // if (!resolvedProjectId) {
-                  //   toast.error("Open a project first");
-                  //   return;
-                  // }
-                  const eventName =
-                    sidebarContext === "teams"
-                      ? "open-department-folder-access-control"
-                      : "open-folder-access-control";
-
-                  window.dispatchEvent(
-                    new CustomEvent(eventName, {
-                      detail: { projectId: resolvedProjectId },
-                    }),
-                  );
-
-                  handleClose();
-                }}
-                style={{
-                  animationDelay: `${index * 50}ms`,
-                }}
-                className="
-                  group flex items-center justify-between
-                  px-3 sm:px-3.5 md:px-4
-                  py-2.5 sm:py-3 md:py-3.5
-                  rounded-lg sm:rounded-xl
-                  transition-all duration-300 ease-out
-                  relative overflow-hidden
-                  bg-white/5 text-white
-                  border border-white/10
-                  hover:bg-white/15 hover:border-white/25
-                  backdrop-blur-md
-                  hover:shadow-lg hover:shadow-black/20
-                  hover:-translate-y-0.5 hover:translate-x-1
-                  active:scale-[0.98]
-                  animate-fade-in
-                "
-              >
-                {/* Shimmer effect */}
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-all duration-700 ease-out pointer-events-none"></div>
-
-                {/* Glow effect on hover */}
-                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-gradient-to-r from-white/5 via-white/10 to-white/5 blur-sm"></div>
-
-                <div className="flex items-center gap-2 sm:gap-2.5 md:gap-3 relative z-30">
-                  <span className="text-sm sm:text-base md:text-lg opacity-90 group-hover:scale-125 group-hover:rotate-12 transition-all duration-300 drop-shadow-md">
-                    {item.icon}
-                  </span>
-                  <span className="font-medium text-xs sm:text-sm tracking-wide group-hover:tracking-wider transition-all duration-300">
-                    {item.name}
+        {/* Navigation Groups */}
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+          {menuGroups.map((section) => (
+            <div key={section.group}>
+              {!collapsed && (
+                <div className="px-3 mb-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    {section.group}
                   </span>
                 </div>
+              )}
 
-                <div
-                  className={`h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full ${item.dotColor} opacity-80 group-hover:scale-150 group-hover:opacity-100 transition-all duration-300 shadow-lg group-hover:shadow-current animate-pulse`}
-                />
-              </button>
-            ) : (
-              <NavLink
-                key={item.name}
-                to={item.path}
-                end={item.path === "/teams"} // 👈 ADD THIS
-                onClick={handleClose}
-                style={{
-                  animationDelay: `${index * 50}ms`,
-                }}
-                className={({ isActive }) =>
-                  `group flex items-center justify-between
-                   px-3 sm:px-3.5 md:px-4
-                   py-2.5 sm:py-3 md:py-3.5
-                   rounded-lg sm:rounded-xl
-                   transition-all duration-300 ease-out
-                   relative overflow-hidden
-                   hover:-translate-y-0.5 hover:translate-x-1
-                   active:scale-[0.98]
-                   ${
-                     isActive
-                       ? `bg-gradient-to-r ${item.color} text-white shadow-xl ring-2 ring-white/40 scale-[1.02]`
-                       : "bg-white/5 text-white border border-white/10 hover:bg-white/15 hover:border-white/25 backdrop-blur-md hover:shadow-lg hover:shadow-black/20"
-                   }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    {/* Active state glow */}
-                    {isActive && (
-                      <div className="absolute inset-0 bg-gradient-to-r from-white/20 via-transparent to-white/20 animate-pulse"></div>
-                    )}
+              <div className="space-y-1">
+                {section.items.map((item) => {
+                  const Icon = item.icon;
 
-                    {/* Shimmer effect */}
-                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-all duration-700 ease-out pointer-events-none"></div>
+                  if (item.action?.startsWith("open-")) {
+                    return (
+                      <button
+                        key={item.name}
+                        type="button"
+                        title={collapsed ? item.name : undefined}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
 
-                    {/* Left accent bar for active state */}
-                    {isActive && (
-                      <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-3/4 bg-white/50 rounded-r-full shadow-lg shadow-white/50"></div>
-                    )}
+                          const eventName =
+                            sidebarContext === "teams"
+                              ? "open-department-folder-access-control"
+                              : "open-folder-access-control";
 
-                    {/* Glow effect on hover */}
-                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-gradient-to-r from-white/5 via-white/10 to-white/5 blur-sm"></div>
+                          window.dispatchEvent(
+                            new CustomEvent(eventName, {
+                              detail: { projectId: resolvedProjectId },
+                            }),
+                          );
 
-                    <div className="flex items-center gap-2 sm:gap-2.5 md:gap-3 relative z-30">
-                      <span
-                        className={`text-sm sm:text-base md:text-lg transition-all duration-300 drop-shadow-md
-                          ${
-                            isActive
-                              ? "scale-110 rotate-6"
-                              : "opacity-90 group-hover:scale-125 group-hover:rotate-12"
-                          }`}
+                          handleClose();
+                        }}
+                        className={`group w-full flex items-center ${
+                          collapsed ? "xl:justify-center px-2" : "gap-3 px-3"
+                        } py-2.5 rounded-lg text-[15px] font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100/90 transition-all duration-150`}
                       >
-                        {item.icon}
-                      </span>
-                      <span
-                        className={`font-medium text-xs sm:text-sm tracking-wide transition-all duration-300
-                        ${
-                          isActive
-                            ? "font-semibold tracking-wider"
-                            : "group-hover:tracking-wider"
-                        }`}
-                      >
-                        {item.name}
-                      </span>
-                    </div>
+                        <Icon className="w-[19px] h-[19px] text-slate-400 group-hover:text-indigo-600 transition-colors shrink-0" />
+                        {!collapsed && (
+                          <span className="leading-snug text-left group-hover:translate-x-0.5 transition-transform duration-150">
+                            {item.name}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  }
 
-                    <div
-                      className={`h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full ${
-                        item.dotColor
-                      } transition-all duration-300 shadow-lg
-                        ${
+                  return (
+                    <NavLink
+                      key={item.name}
+                      to={item.path}
+                      end={item.path === "/teams"}
+                      title={collapsed ? item.name : undefined}
+                      onClick={handleClose}
+                      className={({ isActive }) =>
+                        `group relative flex items-center ${
+                          collapsed ? "xl:justify-center px-2" : "gap-3 px-3"
+                        } py-2.5 rounded-lg text-[15px] transition-all duration-150 ${
                           isActive
-                            ? "scale-150 opacity-100 shadow-current animate-pulse"
-                            : "opacity-80 group-hover:scale-150 group-hover:opacity-100 group-hover:shadow-current"
-                        }`}
-                    />
-                  </>
-                )}
-              </NavLink>
-            ),
-          )}
+                            ? "bg-indigo-50 text-indigo-700 font-semibold"
+                            : "text-slate-600 font-medium hover:text-slate-900 hover:bg-slate-100/90"
+                        }`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {isActive && !collapsed && (
+                            <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-indigo-600" />
+                          )}
+                          <Icon
+                            className={`w-[19px] h-[19px] shrink-0 transition-colors duration-150 ${
+                              isActive
+                                ? "text-indigo-600"
+                                : "text-slate-400 group-hover:text-indigo-600"
+                            }`}
+                          />
+                          {!collapsed && (
+                            <span
+                              className={`leading-snug text-left transition-transform duration-150 ${
+                                isActive ? "" : "group-hover:translate-x-0.5"
+                              }`}
+                            >
+                              {item.name}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </NavLink>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
-        <div className="flex-1" />
-
-        {/* Bottom gradient fade */}
-        <div className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-indigo-600/50 to-transparent pointer-events-none"></div>
+        {/* Bottom User Account Summary */}
+        <div className="p-3 border-t border-slate-200 bg-slate-50/70 shrink-0">
+          <div
+            className={`flex items-center ${
+              collapsed ? "xl:justify-center" : "gap-3"
+            } p-2 rounded-lg`}
+          >
+            <div className="relative shrink-0">
+              <div className="h-9 w-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-semibold text-sm">
+                {user?.name ? user.name[0]?.toUpperCase() : "U"}
+              </div>
+              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white" />
+            </div>
+            {!collapsed && (
+              <div className="min-w-0 flex-1">
+                <p className="text-[14px] font-semibold text-slate-900 truncate leading-tight">
+                  {user?.name || "User"}
+                </p>
+                <p className="text-[12px] text-slate-500 truncate mt-0.5">
+                  {roleLabel}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
       </aside>
-
-      <style>{`
-        @keyframes fade-in {
-          from {
-            opacity: 0;
-            transform: translateX(-10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateX(0);
-          }
-        }
-        .animate-fade-in {
-          animation: fade-in 0.4s ease-out forwards;
-        }
-      `}</style>
     </>
   );
 };

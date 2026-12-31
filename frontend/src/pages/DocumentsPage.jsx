@@ -1,5 +1,7 @@
 // src/pages/DocumentsPage.jsx
 import React, { useEffect, useState } from "react";
+import PageLoader from "../components/PageLoader";
+import { useAutoSync } from "../socket/AutoRefreshSocket";
 import {
   useParams,
   useNavigate,
@@ -248,6 +250,12 @@ const DocumentsPage = () => {
       loadData();
     }
   }, [safeFolderId]);
+
+  useAutoSync(["documents", "folders"], () => {
+    if (safeFolderId !== undefined) {
+      loadData();
+    }
+  });
 
   // 🔁 REAL-TIME FOLDER ACCESS SYNC (Customer / Department)
   useEffect(() => {
@@ -523,49 +531,7 @@ const DocumentsPage = () => {
   // LOADING UI
   // -------------------------------
   if (loading) {
-    return (
-      <div className="w-full min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 flex items-center justify-center p-3 sm:p-6">
-        <div className="text-center space-y-4 sm:space-y-6">
-          {/* Animated Loader */}
-          <div className="relative inline-flex items-center justify-center">
-            {/* Outer pulsing ring */}
-            <div className="absolute w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 opacity-20 animate-ping"></div>
-
-            {/* Middle ring */}
-            <div className="absolute w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full border-4 border-indigo-200 animate-pulse"></div>
-
-            {/* Main loader */}
-            <div className="relative w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full bg-gradient-to-br from-blue-500 via-indigo-500 to-indigo-700 flex items-center justify-center shadow-xl shadow-indigo-500/30">
-              <Building2 className="w-6 h-6 sm:w-8 sm:h-8 lg:w-10 lg:h-10 text-white animate-pulse" />
-            </div>
-
-            {/* Spinning outer ring */}
-            <div className="absolute w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full border-4 border-transparent border-t-blue-500 border-r-indigo-600 animate-spin"></div>
-          </div>
-
-          {/* Text */}
-          <div className="space-y-1 sm:space-y-2">
-            <h2 className="text-lg sm:text-xl lg:text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-              Loading Documents
-            </h2>
-            <p className="text-xs sm:text-sm lg:text-base text-gray-500">
-              Please wait we are about to Fetch Document details and Files...
-            </p>
-          </div>
-
-          {/* Loading dots */}
-          <div className="flex justify-center items-center gap-1 sm:gap-1.5">
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 animate-bounce"
-                style={{ animationDelay: `${i * 150}ms` }}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
+    return <PageLoader variant="grid" label="Loading documents..." />;
   }
 
   if (forbidden) {
@@ -599,64 +565,22 @@ const DocumentsPage = () => {
 
   return (
     <div className="space-y-2 px-2 sm:px-3 md:px-4 lg:px-6 xl:px-8 pt-1 sm:pt-2 w-full max-w-full overflow-x-hidden">
-      {/* 🌑 SPOTLIGHT OVERLAY */}
-      {spotlightActive && (
-        <div className="fixed inset-0 z-30 pointer-events-none">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                "radial-gradient(circle at center, transparent 160px, rgba(0,0,0,0.55) 260px)",
-            }}
-          />
-        </div>
-      )}
+      {/* Subtle light-theme focus highlight is handled directly on the target card */}
       {/* DOCUMENTS SECTION - Fully Responsive */}
-      <div
-        className="
-    bg-white 
-    rounded-lg sm:rounded-xl lg:rounded-2xl 
-    border border-gray-200 shadow-sm
-    overflow-hidden
-    w-full
-    flex flex-col
-  "
-      >
+      <div className="enterprise-card overflow-hidden w-full flex flex-col">
         {/* Header Bar */}
-        <div
-          className="
-    bg-gradient-to-r from-slate-50 via-white to-slate-50
-    px-3 sm:px-4 md:px-5 lg:px-6 xl:px-8
-    py-2.5 sm:py-3 md:py-4 lg:py-5
-    border-b border-gray-200
-  "
-        >
-          {/* ✅ REVIEW STATUS BANNER (APPROVED / REJECTED) */}
-
+        <div className="bg-white px-5 sm:px-6 py-5 border-b border-slate-200">
           <div className="flex flex-col gap-3">
             {/* TOP ROW: ICON + TITLE + DOCUMENT COUNT */}
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 min-w-0">
-                <div
-                  className="
-    w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 lg:w-11 lg:h-11
-    rounded-lg lg:rounded-xl
-    bg-gradient-to-br from-blue-500 via-indigo-500 to-indigo-600
-    flex items-center justify-center
-    shadow-md sm:shadow-lg flex-shrink-0
-  "
-                >
-                  <span className="text-white text-sm sm:text-base md:text-lg lg:text-xl">
-                    📄
-                  </span>
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center shrink-0">
+                  <span className="text-base">📄</span>
                 </div>
 
                 <div className="leading-tight min-w-0">
-                  <h2 className="text-base sm:text-lg md:text-xl lg:text-2xl font-bold text-gray-800 truncate">
-                    Documents
-                  </h2>
-                  <p className="text-xs sm:text-sm text-gray-500 font-medium">
+                  <h2 className="section-heading truncate">Documents</h2>
+                  <p className="text-[14px] text-slate-500 mt-0.5">
                     {documents.length} files available
                   </p>
                 </div>
@@ -700,94 +624,67 @@ const DocumentsPage = () => {
               </div>
             </div>
 
-            {/* BOTTOM ROW: SEARCH + UPLOAD (Desktop) */}
-            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 items-stretch sm:items-center w-full">
+            {/* BOTTOM ROW: SEARCH + VIEW + UPLOAD */}
+            <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between w-full pt-2">
               {/* SEARCH */}
-              <div className="relative flex-1 sm:flex-initial sm:w-64 md:w-72">
-                <Search className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400" />
+              <div className="relative flex-1 max-w-md">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   type="text"
                   placeholder="Search documents..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="
-          w-full
-          pl-8 sm:pl-9 pr-3
-          py-2 sm:py-2.5
-          text-xs sm:text-sm
-          rounded-lg
-          border border-gray-300
-          focus:outline-none
-          focus:ring-2 focus:ring-indigo-500
-          focus:border-indigo-500
-          transition
-        "
+                  className="enterprise-input pl-10"
                 />
               </div>
 
-              {/* VIEW TOGGLE */}
-              <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-1 w-fit">
-                <button
-                  onClick={() => setViewMode("grid")}
-                  className={`px-2 py-1 text-xs sm:text-sm rounded-md transition ${
-                    viewMode === "grid"
-                      ? "bg-white shadow text-indigo-600 font-semibold"
-                      : "text-gray-500"
-                  }`}
-                >
-                  Grid
-                </button>
-                <button
-                  onClick={() => setViewMode("list")}
-                  className={`px-2 py-1 text-xs sm:text-sm rounded-md transition ${
-                    viewMode === "list"
-                      ? "bg-white shadow text-indigo-600 font-semibold"
-                      : "text-gray-500"
-                  }`}
-                >
-                  List
-                </button>
-              </div>
-
-              {/* DESKTOP UPLOAD ACTION */}
-              <div className="hidden sm:block">
-                {canUpload ? (
+              <div className="flex items-center gap-3 justify-end">
+                {/* VIEW TOGGLE */}
+                <div className="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-1 w-fit">
                   <button
-                    onClick={() => setUploadOpen(true)}
-                    className="
-          w-full sm:w-auto
-          inline-flex items-center justify-center gap-2 sm:gap-2.5
-          px-3 sm:px-4 lg:px-5
-          py-2 sm:py-2.5
-          text-sm font-semibold
-          text-white
-          bg-gradient-to-r from-green-500 via-emerald-500 to-green-600
-          rounded-lg lg:rounded-xl
-          shadow-md hover:shadow-lg
-          transition-all
-        "
+                    type="button"
+                    onClick={() => setViewMode("grid")}
+                    className={`px-3 py-1.5 text-[13.5px] rounded-md transition-colors ${
+                      viewMode === "grid"
+                        ? "bg-white shadow-sm text-slate-900 font-semibold"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
                   >
-                    <span className="text-base sm:text-lg leading-none">
-                      ＋
-                    </span>
-                    <span>Upload Document</span>
+                    Grid
                   </button>
-                ) : (
-                  <div
-                    className="
-          inline-flex items-center justify-center
-          px-3 py-2
-          text-xs sm:text-sm font-semibold
-          text-red-700
-          bg-red-50 border border-red-200
-          rounded-lg
-          cursor-not-allowed
-        "
-                    title="Upload not allowed in this folder"
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("list")}
+                    className={`px-3 py-1.5 text-[13.5px] rounded-md transition-colors ${
+                      viewMode === "list"
+                        ? "bg-white shadow-sm text-slate-900 font-semibold"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
                   >
-                    🚫 Disabled
-                  </div>
-                )}
+                    List
+                  </button>
+                </div>
+
+                {/* DESKTOP UPLOAD ACTION */}
+                <div className="hidden sm:block">
+                  {canUpload ? (
+                    <button
+                      type="button"
+                      onClick={() => setUploadOpen(true)}
+                      className="btn-primary h-10 px-4"
+                    >
+                      <span>＋</span>
+                      <span>Upload Document</span>
+                    </button>
+                  ) : (
+                    <div
+                      className="inline-flex items-center justify-center h-10 px-3.5 text-[13.5px] font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg cursor-not-allowed"
+                      title="Upload not allowed in this folder"
+                    >
+                      Upload Disabled
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -869,10 +766,10 @@ const DocumentsPage = () => {
             transition-all duration-300 overflow-hidden
             ${
               isFocused
-                ? "ring-2 ring-violet-500 shadow-2xl scale-[1.05] z-40"
+                ? "ring-2 ring-indigo-500 ring-offset-2 shadow-xl scale-[1.01] border-indigo-300 bg-indigo-50/20"
                 : spotlightActive
-                  ? "opacity-40"
-                  : "hover:border-blue-300 hover:shadow-md sm:hover:shadow-lg"
+                  ? "opacity-55"
+                  : "hover:border-slate-300 hover:shadow-md"
             }
           `}
                   >

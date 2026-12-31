@@ -1,6 +1,5 @@
 // src/context/AuthContext.jsx
 import React, { createContext, useState, useEffect } from "react";
-import Swal from "sweetalert2";
 import axios from "axios";
 import {
   connectSocket,
@@ -49,16 +48,6 @@ export const AuthProvider = ({ children }) => {
       LOGOUT
   --------------------------------------------------------- */
   const logout = () => {
-    Swal.fire({
-      icon: "success",
-      title: "Logged out successfully!",
-      text: "Come back soon 👋",
-      toast: true,
-      position: "top-end",
-      timer: 2000,
-      showConfirmButton: false,
-    });
-
     setUser(null);
     setToken(null);
     localStorage.removeItem("user");

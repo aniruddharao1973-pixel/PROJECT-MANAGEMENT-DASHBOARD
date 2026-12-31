@@ -1,5 +1,7 @@
 // src/pages/SubFoldersPage.jsx
 import React, { useEffect, useState } from "react";
+import PageLoader from "../components/PageLoader";
+import { useAutoSync } from "../socket/AutoRefreshSocket";
 import { useParams, useNavigate, Link, useLocation } from "react-router-dom";
 import { useFoldersApi } from "../api/foldersApi";
 import { useAuth } from "../hooks/useAuth";
@@ -159,6 +161,10 @@ const SubFoldersPage = () => {
       setLoading(false);
     })();
   }, [projectId, folderId]);
+
+  useAutoSync(["folders", "documents"], () => {
+    loadSubFolders();
+  });
 
   // ==============================
   // SET BREADCRUMB (AFTER DATA READY)
@@ -334,93 +340,40 @@ const SubFoldersPage = () => {
   // LOADING UI
   // -------------------------------
   if (loading) {
-    return (
-      <div className="w-full min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 flex items-center justify-center p-3 sm:p-6">
-        <div className="text-center space-y-4 sm:space-y-6">
-          {/* Animated Loader */}
-          <div className="relative inline-flex items-center justify-center">
-            {/* Outer pulsing ring */}
-            <div className="absolute w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 opacity-20 animate-ping"></div>
-
-            {/* Middle ring */}
-            <div className="absolute w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full border-4 border-indigo-200 animate-pulse"></div>
-
-            {/* Main loader */}
-            <div className="relative w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full bg-gradient-to-br from-blue-500 via-indigo-500 to-indigo-700 flex items-center justify-center shadow-xl shadow-indigo-500/30">
-              <Building2 className="w-6 h-6 sm:w-8 sm:h-8 lg:w-10 lg:h-10 text-white animate-pulse" />
-            </div>
-
-            {/* Spinning outer ring */}
-            <div className="absolute w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full border-4 border-transparent border-t-blue-500 border-r-indigo-600 animate-spin"></div>
-          </div>
-
-          {/* Text */}
-          <div className="space-y-1 sm:space-y-2">
-            <h2 className="text-lg sm:text-xl lg:text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-              Loading Customers
-            </h2>
-            <p className="text-xs sm:text-sm lg:text-base text-gray-500">
-              Please wait we are about to Fetch Sub-Folder details and
-              Documents...
-            </p>
-          </div>
-
-          {/* Loading dots */}
-          <div className="flex justify-center items-center gap-1 sm:gap-1.5">
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 animate-bounce"
-                style={{ animationDelay: `${i * 150}ms` }}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
+    return <PageLoader variant="grid" label="Loading subfolders..." />;
   }
 
   return (
     <>
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 md:px-8 pb-6 space-y-6">
-        {/* ==================== BREADCRUMB NAVIGATION ==================== */}
+      <div className="w-full space-y-6">
         {/* ==================== PAGE HEADER (UNIFIED) ==================== */}
-        <header className="relative bg-white/80 backdrop-blur-xl rounded-2xl sm:rounded-3xl shadow-lg border border-gray-100 overflow-hidden">
-          {/* Left Gradient Strip */}
-          <div className="absolute inset-y-0 left-0 w-1.5 sm:w-2 bg-gradient-to-b from-blue-500 via-indigo-500 to-blue-600"></div>
-
-          {/* Background Glow */}
-          <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-blue-100/40 to-indigo-100/40 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
-
-          <div className="relative px-4 sm:px-5 md:px-6 py-5 sm:py-6">
+        <header className="enterprise-card p-6">
+          <div>
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               {/* LEFT */}
-              <div className="flex items-start sm:items-center gap-4 sm:gap-5">
-                <div className="p-3 bg-gradient-to-br from-blue-500 via-indigo-500 to-blue-600 rounded-xl sm:rounded-2xl shadow-lg shadow-blue-500/30">
-                  <FolderOpen className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
+              <div className="flex items-start sm:items-center gap-4">
+                <div className="h-11 w-11 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center shrink-0">
+                  <FolderOpen className="w-5 h-5" />
                 </div>
 
                 <div>
-                  <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 flex items-center gap-2">
+                  <h1 className="page-heading flex items-center gap-2.5">
                     {projectName}
 
                     {subfolders.length > 0 && (
-                      <span className="text-sm font-normal px-2.5 py-0.5 bg-blue-50 text-blue-600 rounded-full border border-blue-100">
+                      <span className="text-[13px] font-medium px-2.5 py-0.5 bg-indigo-50 text-indigo-700 rounded-full border border-indigo-100">
                         {subfolders.length}
                       </span>
                     )}
                   </h1>
 
-                  <p className="mt-1 text-sm text-gray-600 flex items-center gap-2">
-                    <Eye className="w-4 h-4" />
-
-                    <span className="font-medium text-gray-700">
+                  <p className="mt-1 text-[15px] text-slate-600 flex items-center gap-2">
+                    <Eye className="w-4 h-4 text-slate-400" />
+                    <span className="font-medium text-slate-800">
                       {folderChain[folderChain.length - 1]?.name ||
                         "Root Folder"}
                     </span>
-
-                    <span className="text-gray-400">•</span>
-
+                    <span className="text-slate-400">·</span>
                     <span>Browse and manage contents</span>
                   </p>
                 </div>

@@ -78,6 +78,10 @@ async function getAccessToken() {
 }
 
 export async function sendMail({ to, subject, html }) {
+  // Emails disabled
+  console.log("[Email Disabled] Skipped sending email:", { to, subject });
+  return;
+
   const token = await getAccessToken();
   const payload = {
     message: {

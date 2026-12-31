@@ -2135,6 +2135,10 @@ export const signDocument = async (req, res) => {
         y,
         width = 160,
         height = 60,
+        xPercent,
+        yPercent,
+        widthPercent,
+        heightPercent,
         page: signPage = 1,
         pdfRenderWidth,
         pdfRenderHeight,
@@ -2152,68 +2156,38 @@ export const signDocument = async (req, res) => {
       const imageBytes = Buffer.from(base64, "base64");
       const signatureImage = await pdfDoc.embedPng(imageBytes);
 
-      // SCALE CALCULATION
-      // let scaleX = 1;
-      // let scaleY = 1;
+      let scaledX;
+      let scaledY;
+      let scaledWidth;
+      let scaledHeight;
 
-      // if (pdfRenderWidth && pdfRenderHeight) {
-      //   scaleX = pdfWidth / pdfRenderWidth;
-      //   scaleY = pdfHeight / pdfRenderHeight;
-      // }
+      if (
+        typeof xPercent === "number" &&
+        typeof yPercent === "number" &&
+        typeof widthPercent === "number" &&
+        typeof heightPercent === "number"
+      ) {
+        // Exact normalized percentage coordinates (0..1) relative to rendered PDF page
+        scaledX = xPercent * pdfWidth;
+        scaledY = yPercent * pdfHeight;
+        scaledWidth = widthPercent * pdfWidth;
+        scaledHeight = heightPercent * pdfHeight;
+      } else {
+        // Fallback: pixel coordinates scaled by render dimensions
+        const scaleX = pdfRenderWidth ? pdfWidth / pdfRenderWidth : 1;
+        const scaleY = pdfRenderHeight ? pdfHeight / pdfRenderHeight : 1;
+        scaledX = x * scaleX;
+        scaledY = y * scaleY;
+        scaledWidth = width * scaleX;
+        scaledHeight = height * scaleY;
+      }
 
-      // const scaledX = x * scaleX;
-      // const scaledY = y * scaleY;
-
-      // const scaledWidth = width * scaleX;
-      // const scaledHeight = height * scaleY;
-
-      // ===== WYSIWYG EXACT PIXEL MATCH =====
-      // We IGNORE viewport scaling for size.
-
-      /////////////////////////////////////////////////////////////////////////////////////
-      // const posScaleX = pdfWidth / pdfRenderWidth;
-      // const posScaleY = pdfHeight / pdfRenderHeight;
-
-      // // Position must scale to page
-      // const scaledX = x * posScaleX;
-      // const scaledY = y * posScaleY;
-
-      // // SIZE MUST NOT SCALE → EXACT MATCH
-      // const scaledWidth = width;
-      // const scaledHeight = height;
-
-      // // Convert top-left → PDF bottom-left
-      // const rawX = scaledX;
-      // const rawY = pdfHeight - scaledY - scaledHeight;
-
-      // 🐛 DEBUG: Log received coordinates
-      console.log("📍 SIGNATURE DEBUG:", {
-        received: { x, y, width, height },
-        page: signPage,
-        pdfDimensions: { pdfWidth, pdfHeight },
-        renderDimensions: { pdfRenderWidth, pdfRenderHeight },
-        scale: {
-          scaleX: pdfWidth / pdfRenderWidth,
-          scaleY: pdfHeight / pdfRenderHeight,
-        },
-      });
-
-      // ===== CORRECT SCALING FOR BOTH POSITION AND SIZE =====
-      const scaleX = pdfWidth / pdfRenderWidth;
-      const scaleY = pdfHeight / pdfRenderHeight;
-
-      // Scale BOTH position AND size consistently
-      const scaledX = x * scaleX;
-      const scaledY = y * scaleY;
-      const scaledWidth = width * scaleX;
-      const scaledHeight = height * scaleY;
-
-      // Convert top-left → PDF bottom-left
+      // Convert HTML top-left origin -> PDF bottom-left origin
       const rawX = scaledX;
       const rawY = pdfHeight - scaledY - scaledHeight;
 
-      const drawX = Math.max(10, Math.min(rawX, pdfWidth - scaledWidth - 10));
-      const drawY = Math.max(10, Math.min(rawY, pdfHeight - scaledHeight - 10));
+      const drawX = Math.max(0, Math.min(rawX, pdfWidth - scaledWidth));
+      const drawY = Math.max(0, Math.min(rawY, pdfHeight - scaledHeight));
 
       targetPage.drawImage(signatureImage, {
         x: drawX,
@@ -2232,6 +2206,7 @@ export const signDocument = async (req, res) => {
     if (!fs.existsSync(targetPdfPath)) {
       throw new Error("SIGNED_PDF_WRITE_FAILED");
     }
+    const dbSignedFilePath = signedFilePath.replace(/\\/g, "/");
 
     /* ------------------------------------------------------------
        8️⃣ Update document current version
@@ -2277,11 +2252,11 @@ export const signDocument = async (req, res) => {
       `,
       [
         documentId,
-        signedFilePath,
+        dbSignedFilePath,
         signedFileName,
         latest.original_filename,
         latest.mimetype,
-        latest.size,
+        signedPdfBytes.length,
         nextVersion,
         req.user.id,
         {
@@ -2290,6 +2265,10 @@ export const signDocument = async (req, res) => {
             y: s.y,
             width: s.width,
             height: s.height,
+            xPercent: s.xPercent,
+            yPercent: s.yPercent,
+            widthPercent: s.widthPercent,
+            heightPercent: s.heightPercent,
             page: s.page,
             pdfRenderWidth: s.pdfRenderWidth,
             pdfRenderHeight: s.pdfRenderHeight,

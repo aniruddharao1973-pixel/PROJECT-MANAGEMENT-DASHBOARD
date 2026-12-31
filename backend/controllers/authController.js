@@ -6,6 +6,131 @@ import { pool } from "../db.js";
 import { sendPasswordResetEmail } from "../utils/mailService.js";
 
 /* -----------------------------------------------------
+   CHECK EMAIL (EMAIL-FIRST LOGIN FLOW)
+----------------------------------------------------- */
+export const checkEmail = async (req, res) => {
+  const { email } = req.body;
+
+  if (!email || !email.trim()) {
+    return res.status(400).json({ message: "Email is required" });
+  }
+
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, email, must_change_password
+       FROM users
+       WHERE LOWER(email) = LOWER($1)
+       LIMIT 1`,
+      [email.trim()],
+    );
+
+    if (rows.length === 0) {
+      return res.json({ exists: false });
+    }
+
+    const user = rows[0];
+    return res.json({
+      exists: true,
+      needsPasswordSetup: Boolean(user.must_change_password),
+    });
+  } catch (err) {
+    console.error("checkEmail error:", err);
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+
+/* -----------------------------------------------------
+   FIRST-TIME PASSWORD SETUP (NO EMAIL REQUIRED)
+----------------------------------------------------- */
+export const setupPassword = async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email?.trim()) {
+    return res.status(400).json({ message: "Email is required" });
+  }
+  if (!password || password.length < 8) {
+    return res
+      .status(400)
+      .json({ message: "Password must be at least 8 characters long" });
+  }
+
+  try {
+    const { rows } = await pool.query(
+      `
+      SELECT
+        u.id,
+        COALESCE(d.name, u.name) AS display_name,
+        u.name AS user_name,
+        d.name AS department_name,
+        u.email,
+        u.role,
+        u.must_change_password,
+        uc.company_id,
+        u.department_id
+      FROM users u
+      LEFT JOIN departments d ON d.id = u.department_id
+      LEFT JOIN user_companies uc ON uc.user_id = u.id
+      WHERE LOWER(u.email) = LOWER($1)
+      LIMIT 1
+      `,
+      [email.trim()],
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ message: "Account not found" });
+    }
+
+    const user = rows[0];
+    if (!user.must_change_password) {
+      return res.status(400).json({
+        message: "Password is already set. Please sign in with your password.",
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+
+    await pool.query(
+      `UPDATE users
+       SET password_hash = $1,
+           must_change_password = false,
+           failed_login_attempts = 0,
+           last_failed_login = NULL
+       WHERE id = $2`,
+      [passwordHash, user.id],
+    );
+
+    const token = jwt.sign(
+      {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        company_id: user.company_id || null,
+        department_id: user.department_id || null,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "7d" },
+    );
+
+    return res.json({
+      message: "Password set successfully",
+      token,
+      user: {
+        id: user.id,
+        name: user.display_name,
+        email: user.email,
+        role: user.role,
+        company_id: user.company_id || null,
+        department_id: user.department_id || null,
+        must_change_password: false,
+      },
+    });
+  } catch (err) {
+    console.error("setupPassword error:", err);
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+
+/* -----------------------------------------------------
    LOGIN
 ----------------------------------------------------- */
 export const login = async (req, res) => {

@@ -92,6 +92,13 @@ async function graphSendMail({
   toRecipients = [],
   attachments = [],
 }) {
+  // Emails disabled
+  console.log("[Email Disabled] Skipped sending email:", {
+    subject,
+    toRecipients,
+  });
+  return;
+
   const token = await getAccessToken();
 
   const payload = {
@@ -942,7 +949,7 @@ export async function sendFileUploadedEmail({
     </div>
 
     This is an automated notification. Please do not reply.<br>
-    © 2026 PM Dashboard Micrologic. All rights reserved.
+    © 2027 PM Dashboard Micrologic. All rights reserved.
 
   </div>
 
@@ -1102,7 +1109,7 @@ export async function sendFileDeletedEmail({
     </div>
 
     This is an automated notification. Please do not reply.<br>
-    © 2026 PM Dashboard Micrologic. All rights reserved.
+    © 2027 PM Dashboard Micrologic. All rights reserved.
 
   </div>
 

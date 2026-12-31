@@ -30,6 +30,7 @@ import "react-toastify/dist/ReactToastify.css";
 import { connectSocket } from "./socket";
 
 import AdminRecycleBin from "./pages/admin/RecycleBin";
+import ActivityLogPage from "./pages/admin/ActivityLogPage";
 import CustomerRecycleBin from "./pages/customer/RecycleBin";
 // import TeamsRecycleBin from "./pages/teams/RecycleBin";
 import DepartmentRecycleBin from "./pages/department/DepartmentRecycleBin";
@@ -390,6 +391,17 @@ const App = () => {
         />
 
         {/* ADMIN / TECH SALES */}
+        <Route
+          path="/admin/activity-log"
+          element={
+            <ProtectedRoute>
+              <DashboardLayout>
+                <ActivityLogPage />
+              </DashboardLayout>
+            </ProtectedRoute>
+          }
+        />
+
         <Route
           path="/recycle-bin"
           element={

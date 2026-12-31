@@ -85,10 +85,10 @@ export const createCustomer = async (req, res) => {
     }
 
     /* ---------------------------------------------------
-       3️⃣ CREATE CUSTOMER ADMIN USER
+       3️⃣ CREATE CUSTOMER ADMIN USER (SET PASSWORD ON FIRST LOGIN)
     --------------------------------------------------- */
-    const adminTempPassword = crypto.randomBytes(6).toString("hex");
-    const adminHash = await bcrypt.hash(adminTempPassword, 12);
+    const placeholderPassword = crypto.randomBytes(16).toString("hex");
+    const adminHash = await bcrypt.hash(placeholderPassword, 12);
 
     const adminInsert = await pool.query(
       `INSERT INTO users (name, email, password_hash, role, must_change_password)
@@ -106,42 +106,17 @@ export const createCustomer = async (req, res) => {
     );
 
     /* ---------------------------------------------------
-       4️⃣ SEND ADMIN EMAIL (NON-BLOCKING)
+       4️⃣ EMAIL SENDING DISABLED
     --------------------------------------------------- */
-    Promise.resolve().then(async () => {
-      try {
-        console.log("📧 Sending admin email in background...");
-        const emailResp = await sendCustomerCredentials({
-          toEmail: customerAdmin.email,
-          name: customerAdmin.name,
-          tempPassword: adminTempPassword,
-        });
-
-        await insertEmailLog({
-          customer_id: customerAdmin.id,
-          email: customerAdmin.email,
-          temporary_password: adminTempPassword,
-          subject: "Your PM Dashboard Admin Login Credentials",
-          body: JSON.stringify(emailResp),
-          status: "sent",
-          error: null,
-        });
-
-        console.log("📧 Admin email sent & logged.");
-      } catch (err) {
-        console.error("❌ Background admin email failed:", err);
-      }
-    });
 
     /* ---------------------------------------------------
        5️⃣ FINAL RESPONSE
     --------------------------------------------------- */
     res.json({
-      message: "Customer created successfully (Admin only)",
+      message: "Customer created successfully",
       companyId,
       adminUser: customerAdmin,
-      adminTempPassword,
-      emailSent: true,
+      emailSent: false,
     });
   } catch (err) {
     console.error("CreateCustomer ERROR:", err);
@@ -1169,12 +1144,23 @@ export const createDepartment = async (req, res) => {
       [name.trim(), email?.trim() || null],
     );
 
-    let tempPassword = null;
-
-    // Create user if email provided
+    // Create user if email provided (direct password, active immediately)
     if (email?.trim()) {
-      tempPassword = crypto.randomBytes(6).toString("hex");
-      const passwordHash = await bcrypt.hash(tempPassword, 12);
+      const userEmailExists = await client.query(
+        `SELECT 1 FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+        [email.trim()],
+      );
+
+      if (userEmailExists.rowCount > 0) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({
+          field: "email",
+          message: "Email is already registered to another user",
+        });
+      }
+
+      const placeholderPassword = crypto.randomBytes(16).toString("hex");
+      const passwordHash = await bcrypt.hash(placeholderPassword, 12);
 
       await client.query(
         `INSERT INTO users
@@ -1186,26 +1172,11 @@ export const createDepartment = async (req, res) => {
 
     await client.query("COMMIT");
 
-    // ✅ RETURN FAST (1–2 sec)
     res.status(201).json({
       message: "Department created successfully",
       department: deptRes.rows[0],
+      emailSent: false,
     });
-
-    // 🚀 EMAIL ASYNC
-    if (email?.trim() && tempPassword) {
-      Promise.resolve().then(async () => {
-        try {
-          await sendCustomerCredentials({
-            toEmail: email.trim(),
-            name: name.trim(),
-            tempPassword,
-          });
-        } catch (err) {
-          console.error("Email send failed (async):", err);
-        }
-      });
-    }
   } catch (err) {
     await client.query("ROLLBACK");
 

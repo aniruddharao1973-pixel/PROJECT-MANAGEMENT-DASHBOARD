@@ -1,4 +1,10 @@
 // src/main.jsx
+// Keep browser console clean — show only errors
+console.log = () => {};
+console.info = () => {};
+console.debug = () => {};
+console.warn = () => {};
+
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";

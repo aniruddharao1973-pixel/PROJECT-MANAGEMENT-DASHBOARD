@@ -1,205 +1,106 @@
-/* ============================================
-   PREMIUM TOAST STYLES (ENHANCED & SAFE)
-   ============================================ */
-
-/* ===============================
-   CONTAINER
-   =============================== */
+/* Enterprise Light Theme Toast System */
 .Toastify__toast-container {
   z-index: 1000000;
   padding: 16px;
+  width: 400px;
+  max-width: calc(100vw - 32px);
 }
 
-/* ===============================
-   BASE TOAST
-   =============================== */
 .Toastify__toast {
-  border-radius: 16px;
-  padding: 16px 20px;
-  min-height: 64px;
-  position: relative;
-  overflow: hidden;
-
-  font-family: "Inter", "SF Pro Display", system-ui, -apple-system, sans-serif;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.5;
-  letter-spacing: -0.01em;
-
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08),
-    0 16px 32px -12px rgba(0, 0, 0, 0.25),
-    0 0 0 1px rgba(255, 255, 255, 0.1) inset,
-    0 1px 0 rgba(255, 255, 255, 0.15) inset;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-radius: 12px !important;
+  padding: 14px 16px !important;
+  min-height: 58px !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow:
+    0 10px 25px -5px rgba(15, 23, 42, 0.1),
+    0 4px 10px -4px rgba(15, 23, 42, 0.05) !important;
+  font-family: "Inter", system-ui, -apple-system, sans-serif !important;
+  font-size: 14.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+  margin-bottom: 10px !important;
 }
 
-/* ===============================
-   ENTER / EXIT (Toastify lifecycle)
-   =============================== */
-.Toastify__toast--animate-enter {
-  animation: toastSlideIn 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.Toastify__toast--animate-exit {
-  animation: toastFadeOut 0.35s ease forwards;
-}
-
-/* ===============================
-   DECORATIVE OVERLAYS
-   =============================== */
-.Toastify__toast::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.45),
-    transparent
-  );
-}
-
-.Toastify__toast::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse at 50% 0%,
-    rgba(255, 255, 255, 0.14),
-    transparent 60%
-  );
-  pointer-events: none;
-}
-
-/* ===============================
-   BODY
-   =============================== */
 .Toastify__toast-body {
-  padding: 0;
-  margin: 0;
+  padding: 0 !important;
+  margin: 0 !important;
   display: flex;
   align-items: center;
   gap: 12px;
+  color: #0f172a;
 }
 
-/* ===============================
-   ICON
-   =============================== */
 .Toastify__toast-icon {
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   flex-shrink: 0;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: rgba(255, 255, 255, 0.28);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  margin-inline-end: 0 !important;
 }
 
-.Toastify__toast-icon svg {
-  width: 16px;
-  height: 16px;
-}
-
-/* ===============================
-   VARIANTS
-   =============================== */
 .Toastify__toast--success {
-  background: linear-gradient(135deg, #22c55e, #15803d);
-  color: #fff;
+  border-left: 4px solid #10b981 !important;
+}
+.Toastify__toast--success .Toastify__toast-icon svg {
+  fill: #10b981 !important;
+}
+.Toastify__progress-bar--success {
+  background: #10b981 !important;
 }
 
 .Toastify__toast--error {
-  background: linear-gradient(135deg, #ef4444, #991b1b);
-  color: #fff;
+  border-left: 4px solid #ef4444 !important;
+}
+.Toastify__toast--error .Toastify__toast-icon svg {
+  fill: #ef4444 !important;
+}
+.Toastify__progress-bar--error {
+  background: #ef4444 !important;
 }
 
 .Toastify__toast--warning {
-  background: linear-gradient(135deg, #f59e0b, #b45309);
-  color: #fff;
+  border-left: 4px solid #f59e0b !important;
+}
+.Toastify__toast--warning .Toastify__toast-icon svg {
+  fill: #f59e0b !important;
+}
+.Toastify__progress-bar--warning {
+  background: #f59e0b !important;
 }
 
 .Toastify__toast--info {
-  background: linear-gradient(135deg, #3b82f6, #1e40af);
-  color: #fff;
+  border-left: 4px solid #4f46e5 !important;
+}
+.Toastify__toast--info .Toastify__toast-icon svg {
+  fill: #4f46e5 !important;
+}
+.Toastify__progress-bar--info {
+  background: #4f46e5 !important;
 }
 
-/* ===============================
-   PROGRESS BAR (SLEEK)
-   =============================== */
 .Toastify__progress-bar {
-  height: 3px;
-  border-radius: 0 0 16px 16px;
-  background: rgba(255, 255, 255, 0.5) !important;
+  height: 3px !important;
+  opacity: 0.85;
 }
 
-/* ===============================
-   CLOSE BUTTON
-   =============================== */
 .Toastify__close-button {
-  color: rgba(255, 255, 255, 0.75);
-  opacity: 1;
+  color: #64748b !important;
+  opacity: 1 !important;
+  align-self: center;
   padding: 4px;
   border-radius: 6px;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .Toastify__close-button:hover {
-  background: rgba(255, 255, 255, 0.15);
-  color: #fff;
+  background-color: #f1f5f9;
+  color: #0f172a !important;
 }
 
-/* ===============================
-   SAFE HOVER (NO TRANSFORM)
-   =============================== */
-.Toastify__toast:hover {
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.3),
-    0 0 0 1px rgba(255, 255, 255, 0.18) inset;
-}
-
-/* ===============================
-   ANIMATIONS
-   =============================== */
-@keyframes toastSlideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes toastFadeOut {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-/* ===============================
-   REDUCED MOTION (ACCESSIBILITY)
-   =============================== */
 @media (prefers-reduced-motion: reduce) {
   .Toastify__toast--animate-enter,
   .Toastify__toast--animate-exit {
-    animation: none;
-  }
-}
-
-/* ===============================
-   RESPONSIVE
-   =============================== */
-@media (max-width: 480px) {
-  .Toastify__toast {
-    padding: 14px 16px;
-    border-radius: 14px;
+    animation: none !important;
   }
 }

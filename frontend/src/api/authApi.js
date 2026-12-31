@@ -8,6 +8,16 @@ export const useAuthApi = () => {
      LOGIN
   ----------------------------------------------------- */
 
+  // Check email (existing user vs first-time password setup)
+  const checkEmail = (email) => {
+    return api.post("/auth/check-email", { email });
+  };
+
+  // First-time password setup
+  const setupPassword = ({ email, password }) => {
+    return api.post("/auth/setup-password", { email, password });
+  };
+
   // Login user (Admin / TechSales / Customer)
   const login = (credentials) => {
     return api.post("/auth/login", credentials);
@@ -41,6 +51,8 @@ export const useAuthApi = () => {
   };
 
   return {
+    checkEmail,
+    setupPassword,
     login,
     requestPasswordReset,
     validateResetToken,

@@ -1,5 +1,7 @@
 // src/pages/FoldersPage.jsx
 import React, { useEffect, useState } from "react";
+import PageLoader from "../components/PageLoader";
+import { useAutoSync } from "../socket/AutoRefreshSocket";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useFoldersApi } from "../api/foldersApi";
 import { useProjectsApi } from "../api/projectsApi";
@@ -174,6 +176,10 @@ const FoldersPage = () => {
     }
   };
 
+  useAutoSync(["folders", "documents"], () => {
+    loadFolders();
+  });
+
   const loadProjectAndCustomer = async () => {
     try {
       const pRes = await getProjectById(projectId);
@@ -311,49 +317,7 @@ const FoldersPage = () => {
   // LOADING UI
   // -------------------------------
   if (loading) {
-    return (
-      <div className="w-full min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 flex items-center justify-center p-3 sm:p-6">
-        <div className="text-center space-y-4 sm:space-y-6">
-          {/* Animated Loader */}
-          <div className="relative inline-flex items-center justify-center">
-            {/* Outer pulsing ring */}
-            <div className="absolute w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 opacity-20 animate-ping"></div>
-
-            {/* Middle ring */}
-            <div className="absolute w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full border-4 border-indigo-200 animate-pulse"></div>
-
-            {/* Main loader */}
-            <div className="relative w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full bg-gradient-to-br from-blue-500 via-indigo-500 to-indigo-700 flex items-center justify-center shadow-xl shadow-indigo-500/30">
-              <Building2 className="w-6 h-6 sm:w-8 sm:h-8 lg:w-10 lg:h-10 text-white animate-pulse" />
-            </div>
-
-            {/* Spinning outer ring */}
-            <div className="absolute w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full border-4 border-transparent border-t-blue-500 border-r-indigo-600 animate-spin"></div>
-          </div>
-
-          {/* Text */}
-          <div className="space-y-1 sm:space-y-2">
-            <h2 className="text-lg sm:text-xl lg:text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-              Loading Folders
-            </h2>
-            <p className="text-xs sm:text-sm lg:text-base text-gray-500">
-              Please wait we are about to Fetch Folder details and Files...
-            </p>
-          </div>
-
-          {/* Loading dots */}
-          <div className="flex justify-center items-center gap-1 sm:gap-1.5">
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 animate-bounce"
-                style={{ animationDelay: `${i * 150}ms` }}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
+    return <PageLoader variant="grid" label="Loading folders..." />;
   }
 
   // const handleFolderClick = (folder) => {
@@ -373,85 +337,57 @@ const FoldersPage = () => {
 
   return (
     <>
-      <div
-        className="
-  w-full
-  bg-gradient-to-br from-slate-50 via-indigo-50/20 to-purple-50/30
-  p-4 sm:p-6 md:p-8 lg:p-8
-  lg:-mt-10
-"
-      >
-        <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
-          {/* ==================== BREADCRUMB NAVIGATION ==================== */}
-
+      <div className="w-full space-y-6">
+        <div className="w-full space-y-6">
           {/* ==================== PAGE HEADER ==================== */}
-          <header className="relative bg-white/80 backdrop-blur-xl rounded-2xl sm:rounded-3xl shadow-lg border border-gray-100 overflow-hidden">
-            {/* Decorative gradient bar */}
-            <div className="absolute inset-y-0 left-0 w-1.5 sm:w-2 bg-gradient-to-b from-blue-500 via-indigo-500 to-blue-600"></div>
-
-            {/* Background decoration */}
-            <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-br from-blue-100/50 to-indigo-100/50 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
-
-            <div className="relative px-4 sm:px-5 md:px-6 py-6 sm:py-8">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                {/* Title Section */}
-                <div className="flex items-start sm:items-center gap-4 sm:gap-5">
-                  {/* Folder Icon */}
-                  <div className="p-2.5 sm:p-3 bg-gradient-to-br from-blue-500 via-indigo-500 to-blue-600 rounded-xl shadow-lg shadow-blue-500/30">
-                    <Folder className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
-                  </div>
-
-                  {/* Text */}
-                  <div>
-                    <h1 className="text-xl sm:text-2xl font-bold text-gray-900 flex items-center gap-2">
-                      {projectName}
-                    </h1>
-
-                    <p className="mt-1 text-sm text-gray-600 flex items-center gap-2">
-                      <Eye className="w-4 h-4" />
-                      Browse and manage project folders
-                    </p>
-                  </div>
+          <header className="pb-6 border-b border-slate-200">
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+              {/* Title Section */}
+              <div className="flex items-center gap-4">
+                <div className="h-12 w-12 rounded-xl bg-white text-indigo-600 border border-slate-200 flex items-center justify-center shrink-0 shadow-xs">
+                  <Folder className="w-5 h-5" />
                 </div>
 
-                {/* Stats / Info Badges */}
-                <div className="flex flex-wrap items-center gap-3">
-                  {/* Folders Count */}
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-50 rounded-lg border border-blue-100">
-                    <LayoutGrid className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500" />
-                    <span className="text-sm sm:text-base font-semibold text-blue-700">
-                      {folders.length}{" "}
-                      {folders.length === 1 ? "Folder" : "Folders"}
+                <div>
+                  <div className="flex items-center gap-2.5">
+                    <h1 className="page-heading">{projectName}</h1>
+                    <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      Active
                     </span>
                   </div>
-
-                  {/* Back Button (Mobile) */}
-                  <button
-                    onClick={() => {
-                      if (user.role === "admin" || user.role === "techsales") {
-                        if (companyId) {
-                          navigate(`/admin/company/${companyId}`);
-                        } else {
-                          navigate("/admin/customers");
-                        }
-                      } else {
-                        navigate("/projects");
-                      }
-                    }}
-                    className="
-            md:hidden
-            inline-flex items-center gap-2
-            px-4 py-2
-            bg-gray-100 hover:bg-gray-200
-            text-gray-700 font-medium text-sm
-            rounded-xl border border-gray-200
-            transition-all duration-200
-          "
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                    <span>Back</span>
-                  </button>
+                  <p className="mt-1 text-[14.5px] text-slate-500">
+                    Browse and manage project folders and documents
+                  </p>
                 </div>
+              </div>
+
+              {/* Right Meta & Mobile Back */}
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-[13.5px] font-semibold text-slate-700 shadow-xs">
+                  <Folder className="w-4 h-4 text-indigo-600" />
+                  {folders.length}{" "}
+                  {folders.length === 1 ? "Folder" : "Folders"}
+                </span>
+
+                {/* Back Button (Mobile) */}
+                <button
+                  onClick={() => {
+                    if (user.role === "admin" || user.role === "techsales") {
+                      if (companyId) {
+                        navigate(`/admin/company/${companyId}`);
+                      } else {
+                        navigate("/admin/customers");
+                      }
+                    } else {
+                      navigate("/projects");
+                    }
+                  }}
+                  className="md:hidden btn-secondary py-2 px-3.5 text-[13.5px]"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Back</span>
+                </button>
               </div>
             </div>
           </header>

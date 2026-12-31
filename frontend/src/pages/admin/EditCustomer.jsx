@@ -1,5 +1,6 @@
 // frontend/src/pages/admin/EditCustomer.jsx
 import React, { useEffect, useState, useRef } from "react";
+import PageLoader from "../../components/PageLoader";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAdminApi } from "../../api/adminApi";
 import { toast } from "react-toastify";
@@ -142,42 +143,7 @@ const EditCustomer = () => {
 
   // Loading State
   if (loading) {
-    return (
-      <div
-        className="
-          w-full 
-          min-h-screen lg:h-[calc(100vh-80px)]
-          flex items-center justify-center
-          bg-gradient-to-br from-slate-50 via-indigo-50/30 to-purple-50/40
-          p-4
-        "
-      >
-        <div className="text-center space-y-6">
-          {/* Animated Loader */}
-          <div className="relative">
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 opacity-20 animate-ping absolute inset-0"></div>
-            <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 flex items-center justify-center shadow-xl shadow-indigo-500/30">
-              <RefreshCw className="w-10 h-10 sm:w-12 sm:h-12 text-white animate-spin" />
-            </div>
-          </div>
-
-          {/* Loading Text */}
-          <div className="space-y-2">
-            <h2 className="text-xl sm:text-2xl font-bold text-gray-800">
-              Loading Customer Data
-            </h2>
-            <p className="text-sm sm:text-base text-gray-500">
-              Please wait while we fetch the details...
-            </p>
-          </div>
-
-          {/* Loading Bar */}
-          <div className="w-48 sm:w-64 h-1.5 bg-gray-200 rounded-full overflow-hidden mx-auto">
-            <div className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full animate-pulse"></div>
-          </div>
-        </div>
-      </div>
-    );
+    return <PageLoader variant="profile" label="Loading customer data..." />;
   }
 
   console.log("🟦 Form State:", form);

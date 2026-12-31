@@ -1,11 +1,14 @@
 // src/pages/admin/CustomerList.jsx
 import React, { useEffect, useLayoutEffect, useState } from "react";
+import PageLoader from "../../components/PageLoader";
+import { useAutoSync } from "../../socket/AutoRefreshSocket";
 
 import { useNavigate } from "react-router-dom";
 import { useAdminApi } from "../../api/adminApi";
 import Swal from "sweetalert2";
 import CreateCustomerModal from "../../components/modals/CreateCustomerModal";
 import EditCustomerModal from "../../components/modals/EditCustomerModal";
+import BaseModal from "../../components/modals/BaseModal";
 import { useBreadcrumb } from "../../context/BreadcrumbContext";
 
 import {
@@ -27,7 +30,7 @@ import {
   X,
 } from "lucide-react";
 
-import { toast } from "react-hot-toast";
+import { toast } from "react-toastify";
 
 export default function CustomerList() {
   const {
@@ -45,6 +48,9 @@ export default function CustomerList() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editCompanyId, setEditCompanyId] = useState(null);
   const [expandedMobile, setExpandedMobile] = useState({});
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deletingCustomer, setDeletingCustomer] = useState(false);
 
   const toggleMobileExpand = (id) => {
     setExpandedMobile((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -60,6 +66,10 @@ export default function CustomerList() {
       setLoading(false);
     }
   };
+
+  useAutoSync(["customers", "projects"], () => {
+    loadCustomers();
+  });
 
   const handleAddCollaborator = async (companyId) => {
     const { value: form } = await Swal.fire({
@@ -217,126 +227,32 @@ export default function CustomerList() {
   // LOADING UI
   // -------------------------------
   if (loading) {
-    return (
-      <div className="w-full min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 flex items-center justify-center p-3 sm:p-6">
-        <div className="text-center space-y-4 sm:space-y-6">
-          {/* Animated Loader */}
-          <div className="relative inline-flex items-center justify-center">
-            {/* Outer pulsing ring */}
-            <div className="absolute w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 opacity-20 animate-ping"></div>
-
-            {/* Middle ring */}
-            <div className="absolute w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full border-4 border-indigo-200 animate-pulse"></div>
-
-            {/* Main loader */}
-            <div className="relative w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full bg-gradient-to-br from-blue-500 via-indigo-500 to-indigo-700 flex items-center justify-center shadow-xl shadow-indigo-500/30">
-              <Building2 className="w-6 h-6 sm:w-8 sm:h-8 lg:w-10 lg:h-10 text-white animate-pulse" />
-            </div>
-
-            {/* Spinning outer ring */}
-            <div className="absolute w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full border-4 border-transparent border-t-blue-500 border-r-indigo-600 animate-spin"></div>
-          </div>
-
-          {/* Text */}
-          <div className="space-y-1 sm:space-y-2">
-            <h2 className="text-lg sm:text-xl lg:text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-              Loading Customers
-            </h2>
-            <p className="text-xs sm:text-sm lg:text-base text-gray-500">
-              Please wait we are about to Fetch company details and projects...
-            </p>
-          </div>
-
-          {/* Loading dots */}
-          <div className="flex justify-center items-center gap-1 sm:gap-1.5">
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 animate-bounce"
-                style={{ animationDelay: `${i * 150}ms` }}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
+    return <PageLoader variant="table" label="Loading customers..." />;
   }
   /* ---------- DELETE ---------- */
-  const handleDelete = async (id, name) => {
-    const { value: typedName } = await Swal.fire({
-      title: "Delete Customer?",
-      html: `
-      <div style="text-align:left;margin-top:16px;">
-        <p style="color:#64748b;font-size:0.9rem;margin-bottom:12px;">
-          This action cannot be undone. To confirm, type the company name:
-        </p>
-        <p style="color:#1e293b;font-weight:600;font-size:1rem;margin-bottom:8px;padding:10px;background:#f1f5f9;border-radius:8px;text-align:center;">
-          ${name}
-        </p>
-        <input
-          id="company-name-input"
-          type="text"
-          placeholder="Type company name here"
-          style="
-            width:100%;box-sizing:border-box;
-            padding:12px 14px;margin-top:8px;
-            border:2px solid #e2e8f0;border-radius:10px;
-            font-size:0.9rem;color:#1e293b;
-            outline:none;transition:all 0.2s;
-          "
-          onfocus="this.style.borderColor='#dc2626';this.style.boxShadow='0 0 0 3px rgba(220,38,38,0.1)'"
-          onblur="this.style.borderColor='#e2e8f0';this.style.boxShadow='none'"
-        />
-      </div>
-    `,
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#dc2626",
-      cancelButtonColor: "#6b7280",
-      confirmButtonText: "Delete Forever",
-      cancelButtonText: "Cancel",
-      customClass: {
-        popup: "rounded-2xl shadow-xl",
-      },
-      didOpen: () => {
-        // Auto-focus the input field
-        setTimeout(() => {
-          document.getElementById("company-name-input")?.focus();
-        }, 100);
-      },
-      preConfirm: () => {
-        const input = document.getElementById("company-name-input").value;
-        if (input.trim() !== name) {
-          Swal.showValidationMessage(
-            `Company name doesn't match. Please type exactly: ${name}`,
-          );
-          return false;
-        }
-        return input;
-      },
-    });
+  const handleDelete = (id, name) => {
+    setDeleteTarget({ id, name });
+    setDeleteConfirmText("");
+  };
 
-    // If user didn't type the correct name or cancelled
-    if (!typedName) return;
+  const confirmDeleteCustomer = async (e) => {
+    e.preventDefault();
+    if (!deleteTarget) return;
+    if (deleteConfirmText.trim() !== deleteTarget.name) return;
 
-    // Proceed with deletion
     try {
-      await deleteCompany(id);
-      setCustomers((prev) => prev.filter((c) => c.company_id !== id));
-      Swal.fire({
-        icon: "success",
-        title: "Company Deleted",
-        toast: true,
-        position: "top-center",
-        timer: 2200,
-        showConfirmButton: false,
-      });
+      setDeletingCustomer(true);
+      await deleteCompany(deleteTarget.id);
+      setCustomers((prev) =>
+        prev.filter((c) => c.company_id !== deleteTarget.id),
+      );
+      toast.success(`"${deleteTarget.name}" deleted permanently`);
+      setDeleteTarget(null);
+      setDeleteConfirmText("");
     } catch (err) {
-      Swal.fire({
-        icon: "error",
-        title: "Delete Failed",
-        text: err?.response?.data?.message || "Could not delete company",
-      });
+      toast.error(err?.response?.data?.message || "Could not delete company");
+    } finally {
+      setDeletingCustomer(false);
     }
   };
 
@@ -354,63 +270,43 @@ export default function CustomerList() {
 
   /* =============================== RENDER =============================== */
   return (
-    <div className="w-full min-h-full bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <div className="w-full space-y-6">
+      <div className="w-full space-y-6">
         {/* ── HEADER ── */}
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2.5">
-                <div className="relative p-3 bg-gradient-to-br from-blue-600 via-indigo-600 to-blue-700 rounded-2xl shadow-lg shadow-blue-500/30 group-hover:shadow-xl transition-shadow">
-                  <div className="absolute inset-0 bg-white/10 rounded-2xl blur-xl"></div>
-                  <Users className="w-5 h-5 text-white relative z-10" />
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-slate-200">
+          <div>
+            <h1 className="page-heading">Customers</h1>
+            <p className="text-[15px] text-slate-600 mt-1">
+              Manage customer organizations, administrators, and collaborators.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {customers.length > 0 && (
+              <>
+                <div className="enterprise-card px-4 py-2 text-[14px] text-slate-600">
+                  <span className="font-semibold text-slate-900">
+                    {customers.length}
+                  </span>{" "}
+                  companies
                 </div>
-                <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-gray-900 tracking-tight">
-                  Customers
-                </h1>
-              </div>
-              <p className="text-sm text-gray-400 font-medium ml-[46px]">
-                Manage companies, admins &amp; collaborators
-              </p>
-            </div>
+                <div className="enterprise-card px-4 py-2 text-[14px] text-slate-600">
+                  <span className="font-semibold text-slate-900">
+                    {customers.reduce((a, c) => a + c.users.length, 0)}
+                  </span>{" "}
+                  users
+                </div>
+              </>
+            )}
 
             <button
               onClick={() => setShowCreateModal(true)}
-              className="
-    w-full sm:w-auto inline-flex items-center justify-center gap-2
-    px-6 py-3 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700
-    hover:from-blue-700 hover:to-blue-800
-    text-white font-semibold text-sm rounded-xl
-    shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40
-    active:scale-[0.97] transition-all duration-200 hover:scale-105
-  "
+              className="btn-primary w-full sm:w-auto"
             >
               <Plus className="w-4 h-4" />
               Create Customer
             </button>
           </div>
-
-          {/* Stats */}
-          {customers.length > 0 && (
-            <div className="flex flex-wrap gap-3 ml-0 sm:ml-[46px]">
-              <div className="inline-flex items-center gap-2 px-4 py-2 bg-white rounded-xl text-sm border border-indigo-100 shadow-sm hover:shadow-md transition-all hover:scale-105">
-                <Building2 className="w-3.5 h-3.5 text-indigo-500" />
-                <span className="text-indigo-600 font-bold">
-                  {customers.length}
-                </span>
-                <span className="text-indigo-400 font-medium">companies</span>
-              </div>
-              <div className="inline-flex items-center gap-2 px-4 py-2 bg-white rounded-xl text-sm border border-emerald-100 shadow-sm hover:shadow-md transition-all hover:scale-105">
-                <UserCheck className="w-3.5 h-3.5 text-emerald-500" />
-                <span className="text-emerald-600 font-bold">
-                  {customers.reduce((a, c) => a + c.users.length, 0)}
-                </span>
-                <span className="text-emerald-400 font-medium">
-                  total users
-                </span>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* ── EMPTY STATE ── */}
@@ -955,6 +851,79 @@ export default function CustomerList() {
         onClose={() => setEditCompanyId(null)}
         onSuccess={loadCustomers}
       />
+
+      {/* Delete Customer Confirmation Modal */}
+      <BaseModal
+        open={Boolean(deleteTarget)}
+        onClose={() => {
+          if (!deletingCustomer) {
+            setDeleteTarget(null);
+            setDeleteConfirmText("");
+          }
+        }}
+        maxWidth="sm:max-w-md"
+        hideHeader
+      >
+        <form onSubmit={confirmDeleteCustomer} className="space-y-5">
+          <div className="flex items-start gap-4">
+            <div className="h-11 w-11 rounded-xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center shrink-0">
+              <Trash2 className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-[19px] font-semibold text-slate-900 tracking-tight">
+                Delete customer?
+              </h3>
+              <p className="text-[14.5px] text-slate-600 mt-1 leading-relaxed">
+                This action is permanent and cannot be undone. All associated
+                projects and user links will be removed.
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <label className="enterprise-label">
+              Type{" "}
+              <span className="font-semibold text-slate-900 select-all">
+                {deleteTarget?.name}
+              </span>{" "}
+              to confirm
+            </label>
+            <input
+              type="text"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              placeholder={deleteTarget?.name || "Type company name"}
+              className="enterprise-input focus:border-rose-500 focus:ring-rose-500/15"
+              autoFocus
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+            <button
+              type="button"
+              disabled={deletingCustomer}
+              onClick={() => {
+                setDeleteTarget(null);
+                setDeleteConfirmText("");
+              }}
+              className="btn-secondary h-10 px-4"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={
+                deletingCustomer ||
+                deleteConfirmText.trim() !== (deleteTarget?.name || "")
+              }
+              className="btn-danger h-10 px-5"
+            >
+              <Trash2 className="w-4 h-4" />
+              {deletingCustomer ? "Deleting..." : "Delete Forever"}
+            </button>
+          </div>
+        </form>
+      </BaseModal>
     </div>
   );
 }

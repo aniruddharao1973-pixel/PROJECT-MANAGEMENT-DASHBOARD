@@ -790,6 +790,7 @@
 
 // src/pages/admin/CustomerProfile.jsx
 import React, { useEffect, useState } from "react";
+import PageLoader from "../../components/PageLoader";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useAdminApi } from "../../api/adminApi";
 import { useProjectsApi } from "../../api/projectsApi";
@@ -1063,49 +1064,7 @@ export default function CustomerProfile() {
   // LOADING UI
   // -------------------------------
   if (loading) {
-    return (
-      <div className="w-full min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 flex items-center justify-center p-3 sm:p-6">
-        <div className="text-center space-y-4 sm:space-y-6">
-          {/* Animated Loader */}
-          <div className="relative inline-flex items-center justify-center">
-            {/* Outer pulsing ring */}
-            <div className="absolute w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 opacity-20 animate-ping"></div>
-
-            {/* Middle ring */}
-            <div className="absolute w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full border-4 border-indigo-200 animate-pulse"></div>
-
-            {/* Main loader */}
-            <div className="relative w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full bg-gradient-to-br from-blue-500 via-indigo-500 to-indigo-700 flex items-center justify-center shadow-xl shadow-indigo-500/30">
-              <Building2 className="w-6 h-6 sm:w-8 sm:h-8 lg:w-10 lg:h-10 text-white animate-pulse" />
-            </div>
-
-            {/* Spinning outer ring */}
-            <div className="absolute w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full border-4 border-transparent border-t-blue-500 border-r-indigo-600 animate-spin"></div>
-          </div>
-
-          {/* Text */}
-          <div className="space-y-1 sm:space-y-2">
-            <h2 className="text-lg sm:text-xl lg:text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-              Loading Customer Profile
-            </h2>
-            <p className="text-xs sm:text-sm lg:text-base text-gray-500">
-              Please wait we are about to Fetch Customer Projects details....
-            </p>
-          </div>
-
-          {/* Loading dots */}
-          <div className="flex justify-center items-center gap-1 sm:gap-1.5">
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 animate-bounce"
-                style={{ animationDelay: `${i * 150}ms` }}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
+    return <PageLoader variant="profile" label="Loading customer profile..." />;
   }
   // -------------------------------
   // NOT FOUND UI
@@ -1138,209 +1097,156 @@ export default function CustomerProfile() {
   const { company, admin, projects } = data;
 
   return (
-    <div className="w-full min-h-screen bg-gray-50 px-4 sm:px-6 lg:px-10 py-6 sm:py-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* ── Hero Card ── */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-          {/* Blue top accent */}
-          <div className="h-1 w-full bg-blue-600" />
+    <div className="w-full space-y-6">
+      <div className="w-full space-y-6">
+        {/* ── Organization Header Card ── */}
+        <div className="enterprise-card p-6 sm:p-8">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
+            {/* Left: avatar + company info */}
+            <div className="flex items-start gap-4 sm:gap-5 min-w-0">
+              <div className="h-14 w-14 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-semibold text-2xl shrink-0 shadow-sm">
+                {company.name.charAt(0).toUpperCase()}
+              </div>
 
-          <div className="p-6 sm:p-8">
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
-              {/* Left: avatar + company info */}
-              <div className="flex flex-col sm:flex-row items-start gap-4 sm:gap-5">
-                {/* Avatar */}
-                <div className="relative flex-shrink-0">
-                  <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-blue-600 flex items-center justify-center shadow-md">
-                    <span className="text-white font-bold text-2xl sm:text-3xl">
-                      {company.name.charAt(0).toUpperCase()}
-                    </span>
-                  </div>
-                  <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 bg-white rounded-full flex items-center justify-center border border-gray-100 shadow-sm">
-                    <CheckCircle className="w-4 h-4 text-emerald-500" />
-                  </div>
+              <div className="min-w-0 space-y-2">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="page-heading truncate">{company.name}</h1>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    Active
+                  </span>
                 </div>
 
-                {/* Info */}
-                <div className="min-w-0 space-y-2.5">
-                  <div>
-                    <h1 className="text-2xl sm:text-3xl font-semibold text-gray-900 tracking-tight leading-snug">
-                      {company.name}
-                    </h1>
-
-                    <div className="flex items-center gap-2 mt-1.5 text-sm text-gray-500">
-                      <Building2 className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                      <span className="font-medium">Customer Organization</span>
-                    </div>
-                  </div>
-
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[14px] text-slate-500">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Building2 className="w-4 h-4 text-slate-400" />
+                    Customer Organization
+                  </span>
                   {admin && (
-                    <div className="flex flex-col items-start gap-2">
-                      <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-700 max-w-full">
-                        <div className="w-6 h-6 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0">
-                          <Shield className="w-3.5 h-3.5 text-blue-600" />
-                        </div>
-
-                        <span className="font-medium truncate flex-1 min-w-0">
-                          {admin.email}
-                        </span>
-
-                        <span className="text-xs text-blue-600 border-l border-gray-200 pl-3 ml-auto font-medium whitespace-nowrap">
-                          Customer Admin
-                        </span>
-                      </div>
-                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-slate-700 font-medium">
+                      <Shield className="w-4 h-4 text-indigo-600" />
+                      {admin.email}
+                      <span className="text-[12px] font-medium px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100">
+                        Admin
+                      </span>
+                    </span>
                   )}
                 </div>
               </div>
+            </div>
 
-              {/* Right: Create button */}
-              <div className="flex-shrink-0">
-                <button
-                  onClick={() => setCreateOpen(true)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-base font-semibold rounded-xl shadow-sm hover:shadow-md transition-all duration-150"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Create Project</span>
-                </button>
+            {/* Right: Create button */}
+            <div className="shrink-0">
+              <button
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                className="btn-primary w-full sm:w-auto"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Create Project</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Stats row */}
+          <div className="mt-6 pt-5 border-t border-slate-100 flex flex-wrap gap-6">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center">
+                <Folder className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-[20px] font-semibold text-slate-900 leading-none">
+                  {projects.length}
+                </p>
+                <p className="text-[13px] text-slate-500 mt-1">Projects</p>
               </div>
             </div>
 
-            {/* Stats row */}
-            <div className="mt-6 pt-5 border-t border-gray-100 flex flex-wrap gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center">
-                  <Folder className="w-4 h-4 text-blue-600" />
-                </div>
-                <div>
-                  <p className="text-xl font-bold text-gray-900 leading-none">
-                    {projects.length}
-                  </p>
-                  <p className="text-sm text-gray-400 mt-0.5">Projects</p>
-                </div>
+            <div className="w-px bg-slate-200 self-stretch hidden sm:block" />
+
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-slate-100 text-slate-600 border border-slate-200 flex items-center justify-center">
+                <Users className="w-5 h-5" />
               </div>
-              <div className="w-px bg-gray-100 self-stretch mx-1 hidden sm:block" />
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center">
-                  <Users className="w-4 h-4 text-emerald-600" />
-                </div>
-                <div>
-                  <p className="text-xl font-bold text-gray-900 leading-none">
-                    1
-                  </p>
-                  <p className="text-sm text-gray-400 mt-0.5">Admins</p>
-                </div>
+              <div>
+                <p className="text-[20px] font-semibold text-slate-900 leading-none">
+                  1
+                </p>
+                <p className="text-[13px] text-slate-500 mt-1">
+                  Customer Admin
+                </p>
               </div>
             </div>
           </div>
         </div>
 
         {/* ── Projects Section ── */}
-        <section>
-          {/* Section header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
-            <div className="flex items-center gap-3">
-              <div className="p-2 sm:p-2.5 bg-blue-600 rounded-xl shadow-md shadow-blue-500/25 flex-shrink-0">
-                <LayoutGrid className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-              </div>
-              <div>
-                <h2 className="text-lg font-bold text-gray-900">Projects</h2>
-                <p className="text-sm text-gray-400">
-                  Manage and view all customer projects
-                </p>
-              </div>
+        <section className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h2 className="section-heading">Projects</h2>
+              <p className="text-[14px] text-slate-500 mt-0.5">
+                Manage and open all project workspaces for {company.name}.
+              </p>
             </div>
 
-            {/* Search */}
-            <div className="w-full sm:max-w-xs">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search projects..."
-                  value={projectSearchTerm}
-                  onChange={(e) => setProjectSearchTerm(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 placeholder:text-gray-400 transition-colors"
-                />
-              </div>
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search projects..."
+                value={projectSearchTerm}
+                onChange={(e) => setProjectSearchTerm(e.target.value)}
+                className="enterprise-input pl-10"
+              />
             </div>
           </div>
 
-          {/* Empty state */}
           {projects.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-14 text-center">
-              <div className="w-16 h-16 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-blue-100 to-indigo-100 flex items-center justify-center">
-                <FolderOpen className="w-8 h-8 text-blue-400" />
+            <div className="enterprise-card p-14 text-center">
+              <div className="h-14 w-14 mx-auto mb-4 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center">
+                <FolderOpen className="w-7 h-7" />
               </div>
-              <h3 className="text-base font-bold text-gray-800 mb-1.5">
-                No Projects Yet
+              <h3 className="text-[19px] font-semibold text-slate-900">
+                No projects yet
               </h3>
-              <p className="text-sm text-gray-400 mb-6 max-w-xs mx-auto">
-                Get started by creating the first project for this customer.
+              <p className="text-[15px] text-slate-500 mt-1.5 mb-6 max-w-sm mx-auto">
+                Create the first project workspace for {company.name}.
               </p>
               <button
+                type="button"
                 onClick={() => setCreateOpen(true)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm"
+                className="btn-primary"
               >
                 <Plus className="w-4 h-4" />
                 Create First Project
               </button>
             </div>
           ) : (
-            /* Projects grid */
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
               {projects
                 .filter((p) =>
                   p.name
                     .toLowerCase()
                     .includes(projectSearchTerm.toLowerCase()),
                 )
-                .map((project, index) => {
-                  const accentColors = [
-                    {
-                      bar: "from-blue-500 to-indigo-500",
-                      icon: "from-blue-500 to-indigo-600",
-                      shadow: "shadow-blue-500/30",
-                      ring: "focus:ring-blue-300",
-                      hover: "hover:border-blue-200",
-                    },
-                    {
-                      bar: "from-violet-500 to-purple-500",
-                      icon: "from-violet-500 to-purple-600",
-                      shadow: "shadow-violet-500/30",
-                      ring: "focus:ring-violet-300",
-                      hover: "hover:border-violet-200",
-                    },
-                    {
-                      bar: "from-emerald-500 to-teal-500",
-                      icon: "from-emerald-500 to-teal-600",
-                      shadow: "shadow-emerald-500/30",
-                      ring: "focus:ring-emerald-300",
-                      hover: "hover:border-emerald-200",
-                    },
-                    {
-                      bar: "from-amber-500 to-orange-500",
-                      icon: "from-amber-500 to-orange-600",
-                      shadow: "shadow-amber-500/30",
-                      ring: "focus:ring-amber-300",
-                      hover: "hover:border-amber-200",
-                    },
-                    {
-                      bar: "from-rose-500 to-pink-500",
-                      icon: "from-rose-500 to-pink-600",
-                      shadow: "shadow-rose-500/30",
-                      ring: "focus:ring-rose-300",
-                      hover: "hover:border-rose-200",
-                    },
-                  ];
-                  const color = accentColors[index % accentColors.length];
-
-                  return (
-                    <article
-                      key={project.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => {
+                .map((project) => (
+                  <article
+                    key={project.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => {
+                      if (!project.created_at) {
+                        toast.info(
+                          "Project is initializing, please wait a moment",
+                        );
+                        return;
+                      }
+                      navigate(`/projects/${project.id}/folders`);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
                         if (!project.created_at) {
                           toast.info(
                             "Project is initializing, please wait a moment",
@@ -1348,57 +1254,29 @@ export default function CustomerProfile() {
                           return;
                         }
                         navigate(`/projects/${project.id}/folders`);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          if (!project.created_at) {
-                            toast.info(
-                              "Project is initializing, please wait a moment",
-                            );
-                            return;
-                          }
-                          navigate(`/projects/${project.id}/folders`);
-                        }
-                      }}
-                      className={`group relative bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-xl ${color.hover} hover:-translate-y-1 transition-all duration-300 overflow-hidden cursor-pointer focus:outline-none ${color.ring} focus:ring-2`}
-                      style={{
-                        animationDelay: `${index * 60}ms`,
-                        animation: "fadeInUp 0.4s ease-out forwards",
-                        opacity: 0,
-                      }}
-                    >
-                      {/* Colored top accent bar */}
-                      <div
-                        className={`h-1 w-full bg-gradient-to-r ${color.bar}`}
-                      />
+                      }
+                    }}
+                    className="group relative enterprise-card-hover p-6 cursor-pointer flex flex-col justify-between gap-5 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3.5 min-w-0">
+                        <div className="h-11 w-11 rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center shrink-0">
+                          <Folder className="w-5 h-5 group-hover:hidden" />
+                          <FolderOpen className="w-5 h-5 hidden group-hover:block" />
+                        </div>
 
-                      <div className="p-5 sm:p-6">
-                        <div className="flex items-start gap-4">
-                          {/* Project icon — gradient, switches open on hover */}
-                          <div
-                            className={`relative flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br ${color.icon} shadow-lg ${color.shadow} flex items-center justify-center group-hover:scale-105 transition-transform duration-300`}
+                        <div className="min-w-0">
+                          <h3
+                            className="text-[17px] font-semibold text-slate-900 group-hover:text-indigo-600 transition-colors truncate"
+                            title={project.name}
                           >
-                            <Folder className="w-6 h-6 sm:w-7 sm:h-7 text-white group-hover:hidden" />
-                            <FolderOpen className="w-6 h-6 sm:w-7 sm:h-7 text-white hidden group-hover:block" />
-                          </div>
-
-                          {/* Content */}
-                          <div className="flex-1 min-w-0">
-                            <h3
-                              className="text-lg sm:text-xl font-semibold text-gray-900 tracking-tight group-hover:text-blue-600 transition-all duration-200 truncate"
-                              title={project.name}
-                            >
-                              {project.name}
-                            </h3>
-                            <p className="text-sm text-gray-400 mt-0.5">
-                              Project
-                            </p>
-
-                            <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                              {project.created_at ? (
-                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-50 border border-gray-100 rounded-lg text-sm text-gray-500 font-medium">
-                                  <Calendar className="w-3.5 h-3.5 text-gray-400" />
+                            {project.name}
+                          </h3>
+                          <div className="mt-1 flex items-center gap-1.5 text-[13px] text-slate-500">
+                            {project.created_at ? (
+                              <>
+                                <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                                <span>
                                   {new Date(
                                     project.created_at,
                                   ).toLocaleDateString("en-US", {
@@ -1406,61 +1284,63 @@ export default function CustomerProfile() {
                                     day: "numeric",
                                     year: "numeric",
                                   })}
-                                </div>
-                              ) : (
-                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 border border-amber-100 rounded-lg text-sm text-amber-600 font-medium">
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600" />
+                                <span className="text-amber-700">
                                   Initializing…
-                                </div>
-                              )}
-                            </div>
+                                </span>
+                              </>
+                            )}
                           </div>
+                        </div>
+                      </div>
 
-                          {/* Actions */}
-                          <div className="flex items-center gap-1.5 flex-shrink-0">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedProject(project);
-                                setManageDeptOpen(true);
-                              }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-100 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-300 whitespace-nowrap"
-                              aria-label={`Manage departments for ${project.name}`}
+                      {/* Actions */}
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedProject(project);
+                            setManageDeptOpen(true);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[13px] font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-100 rounded-lg transition-colors whitespace-nowrap"
+                          aria-label={`Manage departments for ${project.name}`}
+                        >
+                          <Users className="w-3.5 h-3.5" />
+                          <span>Depts</span>
+                        </button>
+
+                        <div className="relative">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOpenMenuProjectId(
+                                openMenuProjectId === project.id
+                                  ? null
+                                  : project.id,
+                              );
+                            }}
+                            aria-haspopup="menu"
+                            aria-expanded={openMenuProjectId === project.id}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                            type="button"
+                          >
+                            <MoreVertical className="w-4 h-4" />
+                          </button>
+
+                          {openMenuProjectId === project.id && (
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              role="menu"
+                              className="absolute right-0 mt-1.5 z-30 min-w-[172px] rounded-xl border border-slate-200 bg-white shadow-lg p-1"
                             >
-                              <Users className="w-3.5 h-3.5" />
-                              <span className="hidden sm:inline">
-                                Manage Depts
-                              </span>
-                              <span className="sm:hidden">Depts</span>
-                            </button>
-
-                            <div className="relative">
                               <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setOpenMenuProjectId(
-                                    openMenuProjectId === project.id
-                                      ? null
-                                      : project.id,
-                                  );
-                                }}
-                                aria-haspopup="menu"
-                                aria-expanded={openMenuProjectId === project.id}
-                                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-300"
-                                type="button"
-                              >
-                                <MoreVertical className="w-4 h-4" />
-                              </button>
-
-                              {openMenuProjectId === project.id && (
-                                <div
-                                  onClick={(e) => e.stopPropagation()}
-                                  role="menu"
-                                  className="absolute right-0 mt-1.5 z-30 min-w-[172px] rounded-xl border border-gray-200 bg-white shadow-lg p-1"
-                                >
-                                  <button
-                                    onClick={() => {
-                                      setOpenMenuProjectId(null);
+                                onClick={() => {
+                                  setOpenMenuProjectId(null);
                                       handleRenameProject(
                                         project.id,
                                         project.name,
@@ -1496,17 +1376,15 @@ export default function CustomerProfile() {
                         </div>
 
                         {/* Footer */}
-                        <div className="mt-4 pt-4 border-t border-gray-100 flex items-center justify-between">
-                          <div className="flex items-center gap-2 text-sm text-gray-400 group-hover:text-blue-600 transition-colors">
+                        <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                          <div className="flex items-center gap-2 text-[14px] text-slate-500 group-hover:text-indigo-600 transition-colors">
                             <FolderOpen className="w-4 h-4" />
                             <span className="font-medium">Open Project</span>
                           </div>
-                          <ChevronRight className="w-5 h-5 text-gray-300 group-hover:text-blue-500 group-hover:translate-x-1 transition-all duration-300" />
+                          <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all" />
                         </div>
-                      </div>
                     </article>
-                  );
-                })}
+                  ))}
 
               {/* No search results */}
               {projects.filter((p) =>
